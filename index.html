@@ -1,0 +1,1653 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Phòng Thí Nghiệm Hóa Học 3D — 118 Nguyên Tố & Phản Ứng Thật</title>
+  <style>
+    :root {
+      --bg-0: #030712;
+      --panel: rgba(9, 16, 32, 0.88);
+      --panel-border: rgba(148, 163, 184, 0.22);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --radius: 16px;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; background: var(--bg-0); color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Inter, sans-serif;
+      user-select: none;
+    }
+    #scene-canvas {
+      position: fixed; inset: 0; width: 100vw; height: 100vh;
+      display: block; z-index: 1; touch-action: none;
+    }
+    .glass {
+      background: var(--panel);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid var(--panel-border);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    }
+    .hidden { display: none !important; }
+    .scroll-y { overflow-y: auto; -webkit-overflow-scrolling: touch; }
+    .scroll-x { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+    .scroll-x::-webkit-scrollbar { display: none; }
+
+    #err-banner {
+      position: fixed; top: 64px; left: 10px; right: 10px; z-index: 90;
+      padding: 10px 12px; border-radius: 12px;
+      background: rgba(127, 29, 29, 0.96); border: 1px solid #f87171;
+      color: #fee2e2; font-size: 11px; font-weight: 700;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    }
+
+    #top-hud {
+      position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+      padding: 8px 10px; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px;
+      pointer-events: none;
+    }
+    #top-hud > * { pointer-events: auto; }
+    .badge-card {
+      border-radius: var(--radius); padding: 8px 10px;
+      display: flex; align-items: center; gap: 9px; max-width: 72vw;
+    }
+    .sym-box {
+      width: 46px; height: 46px; border-radius: 12px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      border: 1px solid rgba(56, 189, 248, 0.5); background: rgba(56, 189, 248, 0.14);
+      flex-shrink: 0; line-height: 1;
+    }
+    .sym-box .z { font-size: 9px; color: #bae6fd; font-weight: 700; }
+    .sym-box .s { font-size: 18px; font-weight: 800; color: #fff; margin: 1px 0; }
+    .sym-box .m { font-size: 8px; color: #cbd5e1; }
+    .hud-title { font-size: 13px; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hud-sub { font-size: 10px; color: var(--accent); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hud-meta { font-size: 10px; color: #cbd5e1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .btn {
+      border: 1px solid rgba(148, 163, 184, 0.28);
+      background: rgba(15, 23, 42, 0.85); color: var(--text);
+      border-radius: 12px; padding: 8px 11px; font-size: 11px; font-weight: 700;
+      cursor: pointer; transition: transform 0.12s ease, background 0.15s ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    }
+    .btn:active { transform: scale(0.94); }
+    .btn-accent { background: rgba(56, 189, 248, 0.2); border-color: rgba(56, 189, 248, 0.55); color: #e0f2fe; }
+    .btn-fire {
+      background: linear-gradient(135deg, #f59e0b, #e11d48);
+      border-color: rgba(251, 191, 36, 0.6); color: #fff;
+      box-shadow: 0 6px 20px rgba(225, 29, 72, 0.35);
+    }
+    .btn-ok { background: rgba(16, 185, 129, 0.22); border-color: rgba(52, 211, 153, 0.55); color: #d1fae5; }
+
+    .float-card {
+      position: fixed; top: 68px; right: 10px; z-index: 22;
+      width: min(335px, calc(100vw - 20px)); border-radius: var(--radius);
+      padding: 10px 12px; max-height: 36vh;
+    }
+    .eq-box {
+      margin-top: 6px; padding: 6px 8px; border-radius: 10px;
+      background: rgba(2, 6, 23, 0.85); border: 1px solid rgba(148, 163, 184, 0.2);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px; font-weight: 700; color: #67e8f9; text-align: center;
+    }
+    .ph-bar {
+      position: relative; height: 10px; border-radius: 999px; margin: 7px 0 4px;
+      background: linear-gradient(90deg, #ef4444 0%, #f97316 18%, #eab308 35%, #22c55e 50%, #06b6d4 66%, #3b82f6 82%, #a855f7 100%);
+    }
+    .ph-marker {
+      position: absolute; top: 50%; transform: translate(-50%, -50%);
+      width: 14px; height: 14px; border-radius: 50%;
+      background: #fff; border: 2px solid #0f172a; box-shadow: 0 0 8px rgba(255,255,255,0.9);
+      transition: left 0.2s ease;
+    }
+
+    #bottom-hud {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 20;
+      padding: 8px 10px calc(8px + env(safe-area-inset-bottom));
+      pointer-events: none; display: flex; justify-content: center;
+    }
+    #bottom-hud > .dock-wrap {
+      width: 100%; max-width: 820px; display: flex; flex-direction: column; gap: 6px;
+      pointer-events: auto;
+    }
+    .panel { border-radius: var(--radius); padding: 8px; display: flex; flex-direction: column; gap: 7px; }
+    .row { display: flex; align-items: center; gap: 6px; }
+    .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+    .stat-btn {
+      border-radius: 12px; padding: 5px 6px; text-align: center; cursor: pointer;
+      border: 1px solid rgba(148, 163, 184, 0.22); background: rgba(15, 23, 42, 0.72);
+      color: #e2e8f0; transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .stat-btn.active { border-color: #fbbf24; box-shadow: 0 0 12px rgba(251, 191, 36, 0.35); }
+    .stat-btn .lbl { font-size: 9px; font-weight: 700; display: flex; align-items: center; justify-content: center; gap: 4px; }
+    .stat-btn .val { font-size: 14px; font-weight: 800; color: #fff; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; }
+
+    input[type="range"] {
+      flex: 1; accent-color: var(--accent); height: 6px; border-radius: 999px;
+      background: rgba(51, 65, 85, 0.9); cursor: pointer;
+    }
+    select {
+      background: rgba(15, 23, 42, 0.92); color: #f8fafc;
+      border: 1px solid rgba(148, 163, 184, 0.3); border-radius: 10px;
+      padding: 6px 7px; font-size: 11px; font-weight: 600; width: 100%;
+    }
+
+    .slot-btn {
+      flex: 1; min-width: 0; height: 46px; border-radius: 12px;
+      border: 1px dashed rgba(56, 189, 248, 0.65); background: rgba(15, 23, 42, 0.75);
+      color: #fff; cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; padding: 2px 4px;
+    }
+    .slot-btn .sym { font-size: 12px; font-weight: 800; color: #7dd3fc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+    .slot-btn .nm { font-size: 9px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+    .tabs { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; border-radius: var(--radius); padding: 4px; }
+    .tab-btn {
+      border: 1px solid transparent; background: transparent; color: #cbd5e1;
+      border-radius: 11px; padding: 7px 2px; font-size: 9.5px; font-weight: 800;
+      cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .tab-btn.active { background: rgba(56, 189, 248, 0.22); border-color: rgba(56, 189, 248, 0.55); color: #fff; }
+
+    .sandbox-chips { display: flex; flex-wrap: wrap; gap: 5px; max-height: 76px; overflow-y: auto; }
+    .atom-chip {
+      display: inline-flex; align-items: center; gap: 4px; padding: 4px 7px;
+      border-radius: 999px; font-size: 10px; font-weight: 800; color: #fff;
+      background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56, 189, 248, 0.45);
+    }
+    .chip-ctl {
+      border: none; background: rgba(255, 255, 255, 0.14); color: #fff;
+      border-radius: 999px; width: 17px; height: 17px; font-size: 11px; font-weight: 800;
+      cursor: pointer; display: inline-flex; align-items: center; justify-content: center; padding: 0;
+    }
+    .mini-toggle {
+      padding: 5px 8px; border-radius: 10px; font-size: 10px; font-weight: 800;
+      border: 1px solid rgba(148, 163, 184, 0.28); background: rgba(15, 23, 42, 0.85); color: #cbd5e1; cursor: pointer;
+    }
+    .mini-toggle.on { background: rgba(245, 158, 11, 0.24); border-color: rgba(251, 191, 36, 0.7); color: #fde68a; }
+
+    .modal {
+      position: fixed; inset: 0; z-index: 40;
+      background: rgba(2, 6, 23, 0.95); backdrop-filter: blur(16px);
+      display: flex; flex-direction: column;
+    }
+    .modal-head {
+      padding: 12px 14px; border-bottom: 1px solid rgba(148, 163, 184, 0.18);
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    }
+    .pt-grid {
+      display: grid; grid-template-columns: repeat(18, minmax(48px, 1fr)); gap: 5px;
+      min-width: 980px;
+    }
+    .el-tile {
+      height: 54px; border-radius: 9px; border: 1px solid rgba(148, 163, 184, 0.28);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      cursor: pointer; padding: 2px; color: #fff;
+    }
+    .el-tile.selected { outline: 2px solid #38bdf8; box-shadow: 0 0 12px rgba(56, 189, 248, 0.8); }
+    .el-tile .z { font-size: 8px; opacity: 0.85; font-weight: 700; }
+    .el-tile .s { font-size: 13px; font-weight: 800; line-height: 1.1; }
+    .el-tile .n { font-size: 7px; opacity: 0.85; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .reagent-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(145px, 1fr)); gap: 8px;
+    }
+    .reagent-card {
+      border-radius: 12px; border: 1px solid rgba(148, 163, 184, 0.22);
+      background: rgba(15, 23, 42, 0.88); padding: 10px; text-align: left;
+      color: #fff; cursor: pointer; display: flex; flex-direction: column; gap: 2px;
+    }
+    .curr-card {
+      flex: 0 0 230px; border-radius: 12px; padding: 8px 10px;
+      background: rgba(15, 23, 42, 0.85); border: 1px solid rgba(52, 211, 153, 0.35);
+      display: flex; flex-direction: column; justify-content: space-between; gap: 6px;
+    }
+
+    #toast {
+      position: fixed; top: 68px; left: 50%; transform: translateX(-50%);
+      z-index: 60; padding: 7px 14px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      background: rgba(15, 23, 42, 0.95); border: 1px solid rgba(56, 189, 248, 0.5); color: #e0f2fe;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene-canvas"></canvas>
+  <div id="toast" class="hidden"></div>
+
+  <div id="err-banner" class="hidden">
+    <span id="err-text">Lỗi runtime</span>
+    <button id="btn-err-close" class="btn" style="padding:3px 8px;" type="button">✕</button>
+  </div>
+
+  <!-- TOP HUD -->
+  <header id="top-hud">
+    <div id="hud-atom" class="glass badge-card">
+      <div id="hud-sym-box" class="sym-box">
+        <span id="hud-z" class="z">6</span>
+        <span id="hud-sym" class="s">C</span>
+        <span id="hud-mass" class="m">12.0</span>
+      </div>
+      <div style="min-width:0;">
+        <div class="hud-title"><span id="hud-name">Carbon</span> <span id="hud-en" style="font-size:10px;color:#94a3b8;font-weight:600;">(Carbon)</span></div>
+        <div id="hud-cat" class="hud-sub">Phi kim</div>
+        <div id="hud-shells" class="hud-meta">Lớp e⁻: 2, 4 • Trạng thái: Rắn</div>
+      </div>
+    </div>
+
+    <div id="hud-lab" class="glass badge-card hidden">
+      <div class="sym-box" style="border-color:rgba(245,158,11,0.6);background:rgba(245,158,11,0.18);">💥</div>
+      <div style="min-width:0;">
+        <div class="hud-title">Tổng Hợp & Phản Ứng 3D</div>
+        <div class="hud-meta">Nhiệt kế: <strong id="lab-temp" style="color:#34d399;">25 °C</strong></div>
+      </div>
+    </div>
+
+    <div id="hud-ab" class="glass badge-card hidden">
+      <div class="sym-box" style="border-color:rgba(232,121,249,0.6);background:rgba(232,121,249,0.18);">🧪</div>
+      <div style="min-width:0;">
+        <div class="hud-title">Chuẩn Độ Axit + Bazơ 3D</div>
+        <div id="ab-status" class="hud-sub" style="color:#fda4af;">Môi trường Axit</div>
+      </div>
+    </div>
+
+    <div id="hud-curr" class="glass badge-card hidden">
+      <div class="sym-box" style="border-color:rgba(52,211,153,0.6);background:rgba(52,211,153,0.18);">📚</div>
+      <div style="min-width:0;">
+        <div class="hud-title">Giáo Trình Hóa 6–12</div>
+        <div class="hud-sub" style="color:#6ee7b7;">Chạm "Nạp vào Lab 3D" để chạy</div>
+      </div>
+    </div>
+
+    <div id="hud-free" class="glass badge-card hidden">
+      <div class="sym-box" style="border-color:rgba(56,189,248,0.65);background:rgba(56,189,248,0.18);">🧬</div>
+      <div style="min-width:0;">
+        <div class="hud-title">Kết Hợp Nguyên Tố Tự Do</div>
+        <div id="free-meta" class="hud-sub" style="color:#7dd3fc;">0 hạt • 0.0 g/mol</div>
+      </div>
+    </div>
+
+    <div id="hud-org" class="glass badge-card hidden">
+      <div class="sym-box" style="border-color:rgba(52,211,153,0.65);background:rgba(16,185,129,0.2);">🧫</div>
+      <div style="min-width:0;">
+        <div class="hud-title"><span id="org-hud-name">Metan</span> <span id="org-hud-formula" style="font-size:10px;color:#6ee7b7;font-weight:700;">CH₄</span></div>
+        <div id="org-hud-group" class="hud-sub" style="color:#34d399;">Ankan • sp³</div>
+      </div>
+    </div>
+
+    <div class="row">
+      <button id="btn-sound" class="btn btn-accent" type="button" title="Âm thanh">🔊</button>
+      <button id="btn-open-pt" class="btn btn-accent" type="button">⚛️ 118</button>
+    </div>
+  </header>
+
+  <!-- REACTION RESULT CARD -->
+  <section id="rx-card" class="glass float-card scroll-y hidden">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">
+      <div>
+        <div class="row" style="flex-wrap:wrap;gap:4px;">
+          <span id="rx-type" style="font-size:9px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(245,158,11,0.22);color:#fde68a;">Phản ứng</span>
+          <span id="rx-dh" style="font-size:9px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(244,63,94,0.22);color:#fecdd3;">ΔH</span>
+        </div>
+        <div id="rx-title" style="font-size:14px;font-weight:800;margin-top:4px;">Sản phẩm</div>
+      </div>
+      <button id="btn-close-rx" class="btn" style="padding:4px 8px;" type="button">✕</button>
+    </div>
+    <div id="rx-eq" class="eq-box">2H₂ + O₂ → 2H₂O</div>
+    <p id="rx-obs" style="margin:6px 0 3px;font-size:11px;color:#e2e8f0;line-height:1.35;"></p>
+    <p id="rx-exp" style="margin:0;font-size:10px;color:#94a3b8;line-height:1.35;"></p>
+  </section>
+
+  <!-- ACID-BASE CARD -->
+  <section id="ab-card" class="glass float-card hidden">
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+      <span style="font-size:10px;font-weight:700;color:#cbd5e1;">pH-Meter (0–14)</span>
+      <span id="ab-vol" style="font-size:10px;color:#94a3b8;">A: 20mL | B: 0mL</span>
+      <span id="ab-ph" style="font-size:13px;font-weight:800;color:#fb7185;">pH 1.0</span>
+    </div>
+    <div class="ph-bar"><div id="ab-marker" class="ph-marker" style="left:7%;"></div></div>
+    <div id="ab-eq" class="eq-box">HCl + NaOH → NaCl + H₂O</div>
+    <div id="ab-ion" style="margin-top:4px;font-size:10px;color:#fde68a;text-align:center;font-family:monospace;">H⁺ + OH⁻ → H₂O</div>
+  </section>
+
+  <!-- ORGANIC CHEMISTRY CARD -->
+  <section id="org-card" class="glass float-card scroll-y hidden">
+    <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:6px;">
+      <div>
+        <div class="row" style="flex-wrap:wrap;gap:4px;">
+          <span id="org-badge-class" style="font-size:9px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(16,185,129,0.22);color:#6ee7b7;">Ankan</span>
+          <span id="org-badge-hyb" style="font-size:9px;font-weight:800;padding:2px 7px;border-radius:999px;background:rgba(56,189,248,0.22);color:#7dd3fc;">sp³</span>
+        </div>
+        <div id="org-title" style="font-size:14px;font-weight:800;margin-top:4px;">Metan (CH₄)</div>
+      </div>
+      <button id="btn-org-rx" class="btn btn-fire" style="padding:5px 8px;font-size:10px;" type="button">🔥 Phản ứng</button>
+    </div>
+    <div id="org-ctct" class="eq-box">CTCT: CH₄ • Nhóm chức: Không có</div>
+    <p id="org-props" style="margin:6px 0 3px;font-size:10.5px;color:#e2e8f0;line-height:1.35;"></p>
+    <p id="org-chem" style="margin:0;font-size:10px;color:#94a3b8;line-height:1.35;"></p>
+  </section>
+
+  <!-- BOTTOM DOCK -->
+  <footer id="bottom-hud">
+    <div class="dock-wrap">
+      <!-- Tab 1: Atom -->
+      <div id="panel-atom" class="panel glass">
+        <div class="stat-grid">
+          <button type="button" class="stat-btn" data-focus="p"><div class="lbl"><span class="dot" style="background:#f43f5e;"></span>Proton</div><div id="cnt-p" class="val">6</div></button>
+          <button type="button" class="stat-btn" data-focus="n"><div class="lbl"><span class="dot" style="background:#cbd5e1;"></span>Neutron</div><div id="cnt-n" class="val">6</div></button>
+          <button type="button" class="stat-btn" data-focus="e"><div class="lbl"><span class="dot" style="background:#22d3ee;"></span>Electron</div><div id="cnt-e" class="val">6</div></button>
+        </div>
+        <div class="row">
+          <button id="btn-explode" class="btn btn-accent" type="button" style="background:rgba(217,70,239,0.2);border-color:rgba(232,121,249,0.5);color:#f5d0fe;">Tách hạt</button>
+          <input id="rng-explode" type="range" min="0" max="100" value="0" />
+          <span id="lbl-explode" style="font-size:10px;font-weight:800;color:#f0abfc;width:34px;text-align:right;">0%</span>
+        </div>
+        <div class="row">
+          <button id="btn-pause" class="btn btn-accent" type="button">Dừng</button>
+          <span style="font-size:10px;color:#cbd5e1;">Tốc độ</span>
+          <input id="rng-speed" type="range" min="0" max="3" step="0.1" value="1" style="max-width:110px;" />
+          <button id="btn-scan" class="btn" type="button" style="border-color:rgba(251,191,36,0.5);color:#fde68a;">Soi hạt</button>
+          <button id="btn-orbits" class="btn" type="button">Quỹ đạo</button>
+        </div>
+      </div>
+
+      <!-- Tab 2: Synthesis Lab -->
+      <div id="panel-lab" class="panel glass hidden">
+        <div class="row scroll-x" style="padding-bottom:2px;">
+          <button type="button" class="btn btn-fire rx-preset" data-preset="H2+O2" style="padding:5px 9px;font-size:10px;">💥 H₂+O₂</button>
+          <button type="button" class="btn btn-fire rx-preset" data-preset="Na+H2O" style="padding:5px 9px;font-size:10px;">💥 Na+H₂O</button>
+          <button type="button" class="btn rx-preset" data-preset="Fe+HCl" style="padding:5px 9px;font-size:10px;">🫧 Fe+HCl</button>
+          <button type="button" class="btn rx-preset" data-preset="Cu+HNO3" style="padding:5px 9px;font-size:10px;">🟤 Cu+HNO₃</button>
+          <button type="button" class="btn rx-preset" data-preset="CaCO3+HCl" style="padding:5px 9px;font-size:10px;">🥚 Vỏ trứng+HCl</button>
+          <button type="button" class="btn rx-preset" data-preset="CuSO4+NaOH" style="padding:5px 9px;font-size:10px;">🔵 CuSO₄+NaOH</button>
+          <button type="button" id="btn-open-reagents" class="btn btn-ok" style="padding:5px 9px;font-size:10px;">🧪 Kho chất & Đời thường</button>
+        </div>
+        <div class="row">
+          <button type="button" class="slot-btn" data-slot="0"><span id="slot-0-s" class="sym">H₂</span><span id="slot-0-n" class="nm">Hydro</span></button>
+          <span style="font-weight:800;color:#94a3b8;">+</span>
+          <button type="button" class="slot-btn" data-slot="1"><span id="slot-1-s" class="sym">O₂</span><span id="slot-1-n" class="nm">Oxy</span></button>
+          <span style="font-weight:800;color:#94a3b8;">+</span>
+          <button type="button" class="slot-btn" data-slot="2"><span id="slot-2-s" class="sym">+</span><span id="slot-2-n" class="nm">Tùy chọn</span></button>
+        </div>
+        <div class="row">
+          <button id="btn-react" class="btn btn-fire" style="flex:1;padding:9px;" type="button">⚡ Kích hoạt Phản ứng 3D</button>
+          <button id="btn-clear-lab" class="btn" type="button">Xóa</button>
+        </div>
+      </div>
+
+      <!-- Tab 3: Acid-Base -->
+      <div id="panel-ab" class="panel glass hidden">
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+          <select id="sel-acid">
+            <option value="HCl">Axit HCl</option>
+            <option value="H2SO4">Axit H₂SO₄</option>
+            <option value="HNO3">Axit HNO₃</option>
+            <option value="CH3COOH">Giấm CH₃COOH</option>
+          </select>
+          <select id="sel-base">
+            <option value="NaOH">Bazơ NaOH</option>
+            <option value="KOH">Bazơ KOH</option>
+            <option value="CaOH2">Ca(OH)₂</option>
+            <option value="BaOH2">Ba(OH)₂</option>
+            <option value="NH3">NH₃</option>
+          </select>
+          <select id="sel-ind">
+            <option value="phenol">Phenolphthalein</option>
+            <option value="litmus">Quỳ tím</option>
+          </select>
+        </div>
+        <div class="row">
+          <button id="btn-drop-base" class="btn btn-accent" style="flex:1;" type="button">💧 Nhỏ Bazơ (+5mL)</button>
+          <button id="btn-drop-acid" class="btn" style="flex:1;border-color:rgba(244,63,94,0.55);color:#fecdd3;" type="button">💧 Nhỏ Axit (+5mL)</button>
+          <button id="btn-reset-ab" class="btn" type="button">Đặt lại</button>
+        </div>
+      </div>
+
+      <!-- Tab 4: Curriculum 6-12 -->
+      <div id="panel-curr" class="panel glass hidden">
+        <div id="grade-row" class="row scroll-x"></div>
+        <div id="curr-list" class="row scroll-x" style="padding-bottom:2px;"></div>
+      </div>
+
+      <!-- Tab 5: Free Element Sandbox -->
+      <div id="panel-free" class="panel glass hidden">
+        <div class="row scroll-x" style="padding-bottom:2px;">
+          <button type="button" id="btn-free-add" class="btn btn-accent" style="padding:5px 9px;font-size:10px;">+ Thêm nguyên tố (118)</button>
+          <button type="button" class="btn free-mix" data-mix="H,H,O" style="padding:5px 9px;font-size:10px;">💧 2H+O</button>
+          <button type="button" class="btn btn-fire free-mix" data-mix="H,H,O,O" style="padding:5px 9px;font-size:10px;">💥 2H+2O</button>
+          <button type="button" class="btn free-mix" data-mix="Na,Cl" style="padding:5px 9px;font-size:10px;">🧂 Na+Cl</button>
+          <button type="button" class="btn btn-fire free-mix" data-mix="K,K,O" style="padding:5px 9px;font-size:10px;">🔥 2K+O</button>
+          <button type="button" class="btn free-mix" data-mix="He,Ne" style="padding:5px 9px;font-size:10px;">🫧 He+Ne</button>
+        </div>
+        <div id="free-chips" class="sandbox-chips"></div>
+        <div class="row" style="flex-wrap:wrap;">
+          <span style="font-size:10px;color:#cbd5e1;font-weight:700;">T°: <strong id="free-t-lbl" style="color:#fbbf24;">300K</strong></span>
+          <input id="rng-free-temp" type="range" min="77" max="2500" step="25" value="300" style="max-width:120px;" />
+          <button id="btn-free-cat" class="mini-toggle" type="button">⚗️ Xúc tác</button>
+          <button id="btn-free-ign" class="mini-toggle" type="button">🔥 Đánh lửa</button>
+          <button id="btn-free-bond" class="btn btn-fire" style="padding:6px 10px;" type="button">⚡ Kết hợp</button>
+          <button id="btn-free-clear" class="btn" style="padding:6px 8px;" type="button">Xóa</button>
+        </div>
+      </div>
+
+      <!-- Tab 6: Organic Chemistry 3D -->
+      <div id="panel-org" class="panel glass hidden">
+        <div class="row scroll-x" style="padding-bottom:2px;">
+          <button type="button" class="btn btn-accent org-cat" data-cat="all" style="padding:4px 8px;font-size:10px;">Tất cả</button>
+          <button type="button" class="btn org-cat" data-cat="hydrocarbon" style="padding:4px 8px;font-size:10px;">Hidrocacbon</button>
+          <button type="button" class="btn org-cat" data-cat="oxygen" style="padding:4px 8px;font-size:10px;">Oxi hữu cơ</button>
+          <button type="button" class="btn org-cat" data-cat="bio" style="padding:4px 8px;font-size:10px;">Halogen & N</button>
+        </div>
+        <div id="org-list" class="row scroll-x" style="padding-bottom:2px;"></div>
+        <div class="row">
+          <button id="btn-org-mode" class="btn btn-accent" type="button">Bóng-que</button>
+          <button id="btn-org-spread" class="btn" type="button">Tách cụm</button>
+          <button id="btn-org-labels" class="btn" type="button">Nhãn</button>
+          <button id="btn-org-sim" class="btn btn-fire" style="flex:1;" type="button">🔥 Mô phỏng phản ứng</button>
+        </div>
+      </div>
+
+      <!-- Tabs -->
+      <nav class="tabs glass">
+        <button type="button" class="tab-btn active" data-tab="atom">⚛️ Nguyên tử</button>
+        <button type="button" class="tab-btn" data-tab="free">🧬 Tự do</button>
+        <button type="button" class="tab-btn" data-tab="lab">💥 Tổng hợp</button>
+        <button type="button" class="tab-btn" data-tab="ab">🧪 Axit+Bazơ</button>
+        <button type="button" class="tab-btn" data-tab="curr">📚 Hóa 6–12</button>
+        <button type="button" class="tab-btn" data-tab="org">🧫 Hữu cơ</button>
+      </nav>
+    </div>
+  </footer>
+
+  <!-- PERIODIC TABLE MODAL -->
+  <div id="pt-modal" class="modal hidden">
+    <div class="modal-head">
+      <div>
+        <div style="font-size:16px;font-weight:800;">Bảng Tuần Hoàn 118 Nguyên Tố</div>
+        <div id="pt-sub" style="font-size:11px;color:#94a3b8;">Chạm nguyên tố để xem cấu tạo 3D</div>
+      </div>
+      <button id="btn-close-pt" class="btn" type="button">✕</button>
+    </div>
+    <div style="padding:10px 14px;">
+      <input id="pt-search" type="text" placeholder="Tìm tên, ký hiệu (Fe, Au, Og) hoặc số Z..." style="width:100%;max-width:420px;padding:9px 12px;border-radius:12px;border:1px solid rgba(148,163,184,0.3);background:#0f172a;color:#fff;font-size:13px;" />
+    </div>
+    <div class="scroll-y scroll-x" style="flex:1;padding:0 14px 24px;">
+      <div id="pt-grid" class="pt-grid"></div>
+      <div id="pt-search-grid" class="reagent-grid hidden"></div>
+    </div>
+  </div>
+
+  <!-- REAGENTS MODAL -->
+  <div id="rg-modal" class="modal hidden">
+    <div class="modal-head">
+      <div>
+        <div style="font-size:16px;font-weight:800;">Kho Hóa Chất & Vật Liệu Đời Thường</div>
+        <div style="font-size:11px;color:#94a3b8;">Chọn chất hoặc bấm "118" để lấy nguyên tố</div>
+      </div>
+      <button id="btn-close-rg" class="btn" type="button">✕</button>
+    </div>
+    <div id="rg-filters" class="row scroll-x" style="padding:10px 14px;">
+      <button type="button" class="btn btn-accent rg-f" data-f="all">Tất cả</button>
+      <button type="button" class="btn rg-f" data-f="acid">Axit</button>
+      <button type="button" class="btn rg-f" data-f="base">Bazơ</button>
+      <button type="button" class="btn rg-f" data-f="salt">Muối & Oxit</button>
+      <button type="button" class="btn rg-f" data-f="everyday">Đời thường</button>
+    </div>
+    <div class="scroll-y" style="flex:1;padding:0 14px 24px;">
+      <div id="rg-grid" class="reagent-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* ===================================================================
+         0. ON-SCREEN ERROR BANNER
+         =================================================================== */
+      const errBanner = document.getElementById("err-banner");
+      const errText = document.getElementById("err-text");
+      document.getElementById("btn-err-close").addEventListener("click", () => errBanner.classList.add("hidden"));
+      function showErr(msg) {
+        if (!errBanner || !errText) return;
+        errText.textContent = "Lỗi: " + msg;
+        errBanner.classList.remove("hidden");
+      }
+      window.addEventListener("error", e => showErr(e.message || "Lỗi không xác định"));
+      window.addEventListener("unhandledrejection", e => showErr(String(e.reason || "Promise bị từ chối")));
+
+      /* ===================================================================
+         1. SAFE WEB AUDIO API (GATED BEHIND USER INTERACTION)
+         =================================================================== */
+      let soundOn = true, audioCtx = null;
+      function ctxAudio() {
+        if (!soundOn) return null;
+        try {
+          if (!audioCtx) {
+            const AC = window.AudioContext || window.webkitAudioContext;
+            if (!AC) return null;
+            audioCtx = new AC();
+          }
+          if (audioCtx.state === "suspended") audioCtx.resume();
+          return audioCtx;
+        } catch (_) { return null; }
+      }
+      function sfxBoom() {
+        const c = ctxAudio(); if (!c) return;
+        const t = c.currentTime;
+        const osc = c.createOscillator(), g = c.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(145, t);
+        osc.frequency.exponentialRampToValueAtTime(26, t + 0.65);
+        g.gain.setValueAtTime(0.45, t);
+        g.gain.exponentialRampToValueAtTime(0.001, t + 0.72);
+        osc.connect(g).connect(c.destination); osc.start(t); osc.stop(t + 0.74);
+
+        const len = Math.floor(c.sampleRate * 0.9);
+        const buf = c.createBuffer(1, len, c.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.exp(-i / (c.sampleRate * 0.25));
+        const n = c.createBufferSource(); n.buffer = buf;
+        const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.setValueAtTime(900, t); lp.frequency.exponentialRampToValueAtTime(110, t + 0.85);
+        const ng = c.createGain(); ng.gain.setValueAtTime(0.35, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.88);
+        n.connect(lp).connect(ng).connect(c.destination); n.start(t);
+      }
+      function sfxFizz() {
+        const c = ctxAudio(); if (!c) return;
+        const t = c.currentTime, len = Math.floor(c.sampleRate * 0.5);
+        const buf = c.createBuffer(1, len, c.sampleRate);
+        const d = buf.getChannelData(0);
+        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * 0.35;
+        const n = c.createBufferSource(); n.buffer = buf;
+        const hp = c.createBiquadFilter(); hp.type = "highpass"; hp.frequency.value = 2400;
+        const g = c.createGain(); g.gain.setValueAtTime(0.14, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.48);
+        n.connect(hp).connect(g).connect(c.destination); n.start(t);
+      }
+      function sfxDrop() {
+        const c = ctxAudio(); if (!c) return;
+        const t = c.currentTime;
+        const osc = c.createOscillator(), g = c.createGain();
+        osc.type = "sine"; osc.frequency.setValueAtTime(560, t); osc.frequency.exponentialRampToValueAtTime(1240, t + 0.08);
+        g.gain.setValueAtTime(0.12, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.12);
+        osc.connect(g).connect(c.destination); osc.start(t); osc.stop(t + 0.13);
+      }
+      function sfxBuzz() {
+        const c = ctxAudio(); if (!c) return;
+        const t = c.currentTime;
+        const osc = c.createOscillator(), g = c.createGain();
+        osc.type = "sawtooth"; osc.frequency.setValueAtTime(180, t); osc.frequency.linearRampToValueAtTime(120, t + 0.22);
+        g.gain.setValueAtTime(0.1, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.24);
+        osc.connect(g).connect(c.destination); osc.start(t); osc.stop(t + 0.25);
+      }
+
+      /* ===================================================================
+         2. FULL 118 ELEMENTS DATASET
+         =================================================================== */
+      const CATS = {
+        alkali:    { label: "Kim loại kiềm",       color: "#f43f5e", metal: true },
+        alkaline:  { label: "Kiềm thổ",            color: "#fb923c", metal: true },
+        transition:{ label: "Kim loại chuyển tiếp",color: "#eab308", metal: true },
+        post:      { label: "Kim loại yếu",        color: "#34d399", metal: true },
+        metalloid: { label: "Á kim",               color: "#2dd4bf", metal: false },
+        nonmetal:  { label: "Phi kim",             color: "#38bdf8", metal: false },
+        halogen:   { label: "Halogen",             color: "#a78bfa", metal: false },
+        noble:     { label: "Khí hiếm",            color: "#c084fc", metal: false },
+        lanthanide:{ label: "Lanthanide",          color: "#f472b6", metal: true },
+        actinide:  { label: "Actinide",            color: "#e879f9", metal: true }
+      };
+
+      const RAW_EL = [
+        [1,"H","Hydro","Hydrogen",1.008,0,"nonmetal",1,1],[2,"He","Heli","Helium",4.003,2,"noble",1,18],
+        [3,"Li","Lithi","Lithium",6.94,4,"alkali",2,1],[4,"Be","Beryli","Beryllium",9.012,5,"alkaline",2,2],
+        [5,"B","Bo","Boron",10.81,6,"metalloid",2,13],[6,"C","Carbon","Carbon",12.01,6,"nonmetal",2,14],
+        [7,"N","Nitơ","Nitrogen",14.01,7,"nonmetal",2,15],[8,"O","Oxy","Oxygen",16.00,8,"nonmetal",2,16],
+        [9,"F","Flo","Fluorine",19.00,10,"halogen",2,17],[10,"Ne","Neon","Neon",20.18,10,"noble",2,18],
+        [11,"Na","Natri","Sodium",22.99,12,"alkali",3,1],[12,"Mg","Magie","Magnesium",24.31,12,"alkaline",3,2],
+        [13,"Al","Nhôm","Aluminum",26.98,14,"post",3,13],[14,"Si","Silic","Silicon",28.09,14,"metalloid",3,14],
+        [15,"P","Photpho","Phosphorus",30.97,16,"nonmetal",3,15],[16,"S","Lưu huỳnh","Sulfur",32.06,16,"nonmetal",3,16],
+        [17,"Cl","Clo","Chlorine",35.45,18,"halogen",3,17],[18,"Ar","Argon","Argon",39.95,22,"noble",3,18],
+        [19,"K","Kali","Potassium",39.10,20,"alkali",4,1],[20,"Ca","Canxi","Calcium",40.08,20,"alkaline",4,2],
+        [21,"Sc","Scandi","Scandium",44.96,24,"transition",4,3],[22,"Ti","Titan","Titanium",47.87,26,"transition",4,4],
+        [23,"V","Vanadi","Vanadium",50.94,28,"transition",4,5],[24,"Cr","Crom","Chromium",52.00,28,"transition",4,6],
+        [25,"Mn","Mangan","Manganese",54.94,30,"transition",4,7],[26,"Fe","Sắt","Iron",55.85,30,"transition",4,8],
+        [27,"Co","Coban","Cobalt",58.93,32,"transition",4,9],[28,"Ni","Niken","Nickel",58.69,31,"transition",4,10],
+        [29,"Cu","Đồng","Copper",63.55,35,"transition",4,11],[30,"Zn","Kẽm","Zinc",65.38,35,"transition",4,12],
+        [31,"Ga","Gali","Gallium",69.72,39,"post",4,13],[32,"Ge","Germani","Germanium",72.63,41,"metalloid",4,14],
+        [33,"As","Asen","Arsenic",74.92,42,"metalloid",4,15],[34,"Se","Selen","Selenium",78.97,45,"nonmetal",4,16],
+        [35,"Br","Brom","Bromine",79.90,45,"halogen",4,17],[36,"Kr","Krypton","Krypton",83.80,48,"noble",4,18],
+        [37,"Rb","Rubidi","Rubidium",85.47,48,"alkali",5,1],[38,"Sr","Stronti","Strontium",87.62,50,"alkaline",5,2],
+        [39,"Y","Ytri","Yttrium",88.91,50,"transition",5,3],[40,"Zr","Zirconi","Zirconium",91.22,51,"transition",5,4],
+        [41,"Nb","Niobi","Niobium",92.91,52,"transition",5,5],[42,"Mo","Molipden","Molybdenum",95.95,54,"transition",5,6],
+        [43,"Tc","Tecneti","Technetium",98,55,"transition",5,7],[44,"Ru","Ruteni","Ruthenium",101.1,57,"transition",5,8],
+        [45,"Rh","Rhodi","Rhodium",102.9,58,"transition",5,9],[46,"Pd","Paladi","Palladium",106.4,60,"transition",5,10],
+        [47,"Ag","Bạc","Silver",107.9,61,"transition",5,11],[48,"Cd","Cadmi","Cadmium",112.4,64,"transition",5,12],
+        [49,"In","Indi","Indium",114.8,66,"post",5,13],[50,"Sn","Thiếc","Tin",118.7,69,"post",5,14],
+        [51,"Sb","Antimon","Antimony",121.8,71,"metalloid",5,15],[52,"Te","Telu","Tellurium",127.6,76,"metalloid",5,16],
+        [53,"I","Iot","Iodine",126.9,74,"halogen",5,17],[54,"Xe","Xenon","Xenon",131.3,77,"noble",5,18],
+        [55,"Cs","Xesi","Cesium",132.9,78,"alkali",6,1],[56,"Ba","Bari","Barium",137.3,81,"alkaline",6,2],
+        [57,"La","Lantan","Lanthanum",138.9,82,"lanthanide",9,3],[58,"Ce","Xeri","Cerium",140.1,82,"lanthanide",9,4],
+        [59,"Pr","Prazeodim","Praseodymium",140.9,82,"lanthanide",9,5],[60,"Nd","Neodim","Neodymium",144.2,84,"lanthanide",9,6],
+        [61,"Pm","Prometi","Promethium",145,84,"lanthanide",9,7],[62,"Sm","Samari","Samarium",150.4,88,"lanthanide",9,8],
+        [63,"Eu","Europi","Europium",152.0,89,"lanthanide",9,9],[64,"Gd","Gadolini","Gadolinium",157.3,93,"lanthanide",9,10],
+        [65,"Tb","Tebi","Terbium",158.9,94,"lanthanide",9,11],[66,"Dy","Dysprosi","Dysprosium",162.5,97,"lanthanide",9,12],
+        [67,"Ho","Holmi","Holmium",164.9,98,"lanthanide",9,13],[68,"Er","Erbi","Erbium",167.3,99,"lanthanide",9,14],
+        [69,"Tm","Thuli","Thulium",168.9,100,"lanthanide",9,15],[70,"Yb","Yterbi","Ytterbium",173.0,103,"lanthanide",9,16],
+        [71,"Lu","Luteti","Lutetium",175.0,104,"lanthanide",9,17],
+        [72,"Hf","Hafni","Hafnium",178.5,106,"transition",6,4],[73,"Ta","Tantan","Tantalum",180.9,108,"transition",6,5],
+        [74,"W","Vonfram","Tungsten",183.8,110,"transition",6,6],[75,"Re","Reni","Rhenium",186.2,111,"transition",6,7],
+        [76,"Os","Osimi","Osmium",190.2,114,"transition",6,8],[77,"Ir","Iridi","Iridium",192.2,115,"transition",6,9],
+        [78,"Pt","Platin","Platinum",195.1,117,"transition",6,10],[79,"Au","Vàng","Gold",197.0,118,"transition",6,11],
+        [80,"Hg","Thủy ngân","Mercury",200.6,121,"transition",6,12],[81,"Tl","Tali","Thallium",204.4,123,"post",6,13],
+        [82,"Pb","Chì","Lead",207.2,125,"post",6,14],[83,"Bi","Bitmut","Bismuth",209.0,126,"post",6,15],
+        [84,"Po","Poloni","Polonium",209,125,"metalloid",6,16],[85,"At","Atatin","Astatine",210,125,"halogen",6,17],
+        [86,"Rn","Radon","Radon",222,136,"noble",6,18],
+        [87,"Fr","Franxi","Francium",223,136,"alkali",7,1],[88,"Ra","Radi","Radium",226,138,"alkaline",7,2],
+        [89,"Ac","Actini","Actinium",227,138,"actinide",10,3],[90,"Th","Thori","Thorium",232.0,142,"actinide",10,4],
+        [91,"Pa","Protactini","Protactinium",231.0,140,"actinide",10,5],[92,"U","Urani","Uranium",238.0,146,"actinide",10,6],
+        [93,"Np","Neptuni","Neptunium",237,144,"actinide",10,7],[94,"Pu","Plutoni","Plutonium",244,150,"actinide",10,8],
+        [95,"Am","Americi","Americium",243,148,"actinide",10,9],[96,"Cm","Curi","Curium",247,151,"actinide",10,10],
+        [97,"Bk","Berkeli","Berkelium",247,150,"actinide",10,11],[98,"Cf","Californi","Californium",251,153,"actinide",10,12],
+        [99,"Es","Einsteini","Einsteinium",252,154,"actinide",10,13],[100,"Fm","Fermi","Fermium",257,157,"actinide",10,14],
+        [101,"Md","Mendelevi","Mendelevium",258,157,"actinide",10,15],[102,"No","Nobeli","Nobelium",259,157,"actinide",10,16],
+        [103,"Lr","Lawrenci","Lawrencium",266,164,"actinide",10,17],
+        [104,"Rf","Rutherfordi","Rutherfordium",267,163,"transition",7,4],[105,"Db","Dubni","Dubnium",268,163,"transition",7,5],
+        [106,"Sg","Seaborgi","Seaborgium",269,163,"transition",7,6],[107,"Bh","Bohri","Bohrium",270,163,"transition",7,7],
+        [108,"Hs","Hassi","Hassium",277,169,"transition",7,8],[109,"Mt","Meitneri","Meitnerium",278,169,"transition",7,9],
+        [110,"Ds","Darmstadti","Darmstadtium",281,171,"transition",7,10],[111,"Rg","Roentgeni","Roentgenium",282,171,"transition",7,11],
+        [112,"Cn","Copernici","Copernicium",285,173,"transition",7,12],[113,"Nh","Nihoni","Nihonium",286,173,"post",7,13],
+        [114,"Fl","Flerovi","Flerovium",289,175,"post",7,14],[115,"Mc","Moscovi","Moscovium",290,175,"post",7,15],
+        [116,"Lv","Livermori","Livermorium",293,177,"post",7,16],[117,"Ts","Tennessine","Tennessine",294,177,"halogen",7,17],
+        [118,"Og","Oganesson","Oganesson",294,176,"noble",7,18]
+      ];
+      const ELEMENTS = RAW_EL.map(r => ({
+        z: r[0], symbol: r[1], name: r[2], en: r[3], mass: r[4], neutrons: r[5], cat: r[6], row: r[7], col: r[8],
+        state: r[0]===80||r[0]===35 ? "Lỏng" : (r[0]<=2||(r[0]>=7&&r[0]<=10)||r[0]===17||r[0]===18||r[0]===36||r[0]===54||r[0]===86||r[0]===118 ? "Khí" : "Rắn")
+      }));
+      function shellsForZ(z) {
+        const cap = [2, 8, 18, 32, 32, 18, 8];
+        let rem = z, out = [];
+        for (let i = 0; i < cap.length && rem > 0; i++) { const n = Math.min(rem, cap[i]); out.push(n); rem -= n; }
+        return out;
+      }
+
+      /* ===================================================================
+         3. REAGENTS, PRESETS, REACTIONS, CURRICULUM 6-12 & ORGANIC 3D
+         =================================================================== */
+      const REAGENTS = [
+        { id:"H2", sym:"H₂", name:"Khí Hydro", g:"salt", color:"#38bdf8", metal:false },
+        { id:"O2", sym:"O₂", name:"Khí Oxy", g:"salt", color:"#0ea5e9", metal:false },
+        { id:"Cl2", sym:"Cl₂", name:"Khí Clo", g:"salt", color:"#84cc16", metal:false },
+        { id:"H2O", sym:"H₂O", name:"Nước cất", g:"salt", color:"#0284c7", metal:false },
+        { id:"CO2", sym:"CO₂", name:"Khí CO₂", g:"salt", color:"#94a3b8", metal:false },
+        { id:"HCl", sym:"HCl", name:"Axit clohiđric", g:"acid", color:"#facc15", metal:false },
+        { id:"H2SO4", sym:"H₂SO₄", name:"Axit sunfuric", g:"acid", color:"#eab308", metal:false },
+        { id:"HNO3", sym:"HNO₃", name:"Axit nitric", g:"acid", color:"#fb923c", metal:false },
+        { id:"CH3COOH", sym:"CH₃COOH", name:"Giấm ăn", g:"acid", color:"#fde047", metal:false },
+        { id:"NaOH", sym:"NaOH", name:"Xút / NaOH", g:"base", color:"#38bdf8", metal:false },
+        { id:"KOH", sym:"KOH", name:"Kali hiđroxit", g:"base", color:"#818cf8", metal:false },
+        { id:"CaOH2", sym:"Ca(OH)₂", name:"Nước vôi trong", g:"base", color:"#e2e8f0", metal:false },
+        { id:"BaOH2", sym:"Ba(OH)₂", name:"Bari hiđroxit", g:"base", color:"#cbd5e1", metal:false },
+        { id:"NH3", sym:"NH₃", name:"Amoniac", g:"base", color:"#22d3ee", metal:false },
+        { id:"NaCl", sym:"NaCl", name:"Muối ăn", g:"salt", color:"#f1f5f9", metal:false },
+        { id:"CuSO4", sym:"CuSO₄", name:"Đồng(II) sunfat", g:"salt", color:"#0284c7", metal:false },
+        { id:"AgNO3", sym:"AgNO₃", name:"Bạc nitrat", g:"salt", color:"#e0e7ff", metal:false },
+        { id:"Fe2O3", sym:"Fe₂O₃", name:"Sắt(III) oxit", g:"salt", color:"#9a3412", metal:false },
+        { id:"CuO", sym:"CuO", name:"Đồng(II) oxit", g:"salt", color:"#334155", metal:false },
+        { id:"CaCO3", sym:"CaCO₃", name:"Đá vôi", g:"salt", color:"#f8fafc", metal:false },
+        { id:"NaHCO3", sym:"NaHCO₃", name:"Baking soda", g:"salt", color:"#ffffff", metal:false },
+        { id:"WIRE_CU", sym:"Cu (dây)", name:"Dây đồng", g:"everyday", color:"#d97706", metal:true },
+        { id:"NAIL_FE", sym:"Fe (đinh)", name:"Đinh sắt", g:"everyday", color:"#64748b", metal:true },
+        { id:"EGG", sym:"Vỏ trứng", name:"Vỏ trứng (CaCO₃)", g:"everyday", color:"#fef3c7", metal:false },
+        { id:"LITMUS", sym:"Quỳ tím", name:"Giấy quỳ tím", g:"everyday", color:"#a855f7", metal:false },
+        { id:"PHENOL", sym:"PP", name:"Phenolphthalein", g:"everyday", color:"#f472b6", metal:false }
+      ];
+      function byId(id) { return REAGENTS.find(r => r.id === id) || null; }
+      function fromEl(el) { return { id:"EL_"+el.symbol, sym:el.symbol, name:el.name, g:"element", color:CATS[el.cat].color, metal:CATS[el.cat].metal }; }
+
+      const PRESETS = {
+        "H2+O2":      { slots:[byId("H2"), byId("O2"), null] },
+        "Na+H2O":     { slots:[fromEl(ELEMENTS[10]), byId("H2O"), null] },
+        "Fe+HCl":     { slots:[byId("NAIL_FE"), byId("HCl"), null] },
+        "Cu+HNO3":    { slots:[byId("WIRE_CU"), byId("HNO3"), null] },
+        "CaCO3+HCl":  { slots:[byId("EGG"), byId("HCl"), null] },
+        "CuSO4+NaOH": { slots:[byId("CuSO4"), byId("NaOH"), null] }
+      };
+
+      const CURR_6_12 = {
+        6:  [{ title:"Hỗn hợp & Nước", tag:"Lớp 6", note:"Xem cấu tạo nguyên tử Hydro (Z=1)", z:1 }],
+        7:  [{ title:"Nguyên tử Carbon", tag:"Lớp 7", note:"Hạt nhân 6p, 6n và 6e", z:6 }],
+        8:  [{ title:"Nổ H₂ + O₂", tag:"Lớp 8", note:"Phản ứng cháy tỏa nhiệt mạnh", preset:"H2+O2" }],
+        9:  [{ title:"Đinh sắt + HCl", tag:"Lớp 9", note:"Sủi bọt khí H₂ không màu", preset:"Fe+HCl" }, { title:"Vỏ trứng + HCl", tag:"Đời thường", note:"Sủi bọt khí CO₂", preset:"CaCO3+HCl" }],
+        10: [{ title:"Natri + Nước", tag:"Lớp 10", note:"Kim loại kiềm phản ứng mãnh liệt", preset:"Na+H2O" }],
+        11: [{ title:"Chuẩn độ HCl + NaOH", tag:"Lớp 11", note:"Trung hòa với Phenolphthalein", ab:{a:"HCl",b:"NaOH",ind:"phenol"} }],
+        12: [{ title:"CuSO₄ + NaOH", tag:"Lớp 12", note:"Kết tủa xanh Cu(OH)₂", preset:"CuSO4+NaOH" }, { title:"Ba(OH)₂ + H₂SO₄", tag:"Kết tủa", note:"Kết tủa trắng BaSO₄↓", ab:{a:"H2SO4",b:"BaOH2",ind:"litmus"} }]
+      };
+
+      function evalReaction(slots, presetKey) {
+        const active = (slots || []).filter(Boolean);
+        if (active.length < 2) return null;
+        const ids = active.map(x => x.id);
+        const has = id => ids.includes(id) || ids.some(k => k.endsWith("_" + id));
+
+        if (presetKey === "H2+O2" || (has("H2") && has("O2"))) {
+          return { ok:true, bounce:false, effect:"explode", temp:2450, dh:"-572 kJ", eq:"2H₂ + O₂ → 2H₂O (t°)", title:"Nổ hỗn hợp Hydro – Oxy", type:"Nổ mạnh", color:"#fb923c", obs:"Tia lửa chớp sáng, sóng xung kích & khói bốc lên.", exp:"Phản ứng tỏa nhiệt cực mạnh, thể tích khí giãn nở đột ngột." };
+        }
+        if (presetKey === "Na+H2O" || (has("Na") && has("H2O"))) {
+          return { ok:true, bounce:false, effect:"explode", temp:980, dh:"-368 kJ", eq:"2Na + 2H₂O → 2NaOH + H₂↑", title:"Natri nổ trên mặt nước", type:"Nổ kiềm", color:"#f43f5e", obs:"Viên Na nóng chảy chạy tròn, đánh lửa H₂ rồi nổ.", exp:"Kim loại kiềm khử mạnh H₂O giải phóng H₂." };
+        }
+        if (presetKey === "Fe+HCl" || (has("NAIL_FE") && has("HCl"))) {
+          return { ok:true, bounce:false, effect:"bubble", temp:52, dh:"-89 kJ", eq:"Fe + 2HCl → FeCl₂ + H₂↑", title:"Đinh sắt tan trong HCl", type:"Sủi bọt khí", color:"#38bdf8", obs:"Bọt khí H₂ nổi dày quanh đinh sắt, dung dịch hơi ngả xanh nhạt.", exp:"Sắt đứng trước Hydro trong dãy hoạt động hóa học." };
+        }
+        if (presetKey === "Cu+HNO3" || (has("WIRE_CU") && has("HNO3"))) {
+          return { ok:true, bounce:false, effect:"bubble", temp:68, dh:"-210 kJ", eq:"Cu + 4HNO₃ → Cu(NO₃)₂ + 2NO₂↑ + 2H₂O", title:"Đồng tan trong HNO₃ đặc", type:"Khí nâu đỏ", color:"#d97706", obs:"Khí NO₂ nâu đỏ bốc lên, dung dịch chuyển xanh lam.", exp:"HNO₃ đặc có tính oxi hóa mạnh, hòa tan được Cu." };
+        }
+        if (presetKey === "CaCO3+HCl" || ((has("EGG") || has("CaCO3")) && has("HCl"))) {
+          return { ok:true, bounce:false, effect:"bubble", temp:34, dh:"-15 kJ", eq:"CaCO₃ + 2HCl → CaCl₂ + CO₂↑ + H₂O", title:"Vỏ trứng sủi bọt trong axit", type:"Khí CO₂↑", color:"#e2e8f0", obs:"Bọt khí CO₂ sủi mạnh trên bề mặt vỏ trứng.", exp:"Muối cacbonat phản ứng với axit mạnh giải phóng CO₂." };
+        }
+        if (presetKey === "CuSO4+NaOH" || (has("CuSO4") && has("NaOH"))) {
+          return { ok:true, bounce:false, effect:"precip", temp:29, dh:"-64 kJ", eq:"CuSO₄ + 2NaOH → Cu(OH)₂↓ + Na₂SO₄", title:"Kết tủa xanh Cu(OH)₂", type:"Kết tủa↓", color:"#0284c7", obs:"Keo xanh lam lắng dần xuống đáy.", exp:"Hiđroxit đồng(II) không tan trong nước." };
+        }
+        if (has("WIRE_CU") && has("HCl")) {
+          sfxBuzz();
+          return { ok:false, bounce:true, effect:"bounce", temp:25, dh:"0 kJ", eq:"Cu + HCl → Không phản ứng", title:"Dây đồng không tan trong HCl", type:"Không phản ứng", color:"#94a3b8", obs:"Dây đồng giữ nguyên màu đỏ gạch.", exp:"Đồng đứng sau Hydro nên không đẩy được H₂ ra khỏi HCl." };
+        }
+        return { ok:true, bounce:false, effect:"bubble", temp:45, dh:"-55 kJ", eq:active.map(x=>x.sym).join(" + ") + " → Sản phẩm", title:"Tương tác hóa học", type:"Tổng hợp", color:"#34d399", obs:"Các chất trộn lẫn và tương tác trong môi trường 3D.", exp:"Mô phỏng định tính từ kho hóa chất." };
+      }
+
+      const CPK = {
+        C:  { col: "#334155", r: 0.56, lbl: "C" },
+        H:  { col: "#f8fafc", r: 0.34, lbl: "H" },
+        O:  { col: "#ef4444", r: 0.50, lbl: "O" },
+        N:  { col: "#3b82f6", r: 0.52, lbl: "N" },
+        Cl: { col: "#22c55e", r: 0.58, lbl: "Cl" }
+      };
+
+      const ORGANIC_MOLECULES = [
+        {
+          id:"CH4", name:"Metan", formula:"CH₄", group:"Ankan", cat:"hydrocarbon", hyb:"sp³ • Tứ diện đều (109.5°)",
+          ctct:"CH₄ • Nhóm chức: Không có", props:"Khí không màu, không mùi, nhẹ hơn không khí.",
+          chem:"Cháy tỏa nhiệt mạnh tạo CO₂ + H₂O; thế Cl₂ khi có ánh sáng.",
+          rxEq:"CH₄ + 2O₂ → CO₂ + 2H₂O (t°)", rxTitle:"Đốt cháy Metan", rxType:"Cháy tỏa nhiệt", rxDh:"-890 kJ",
+          atoms:[["C",0,0,0],["H",1.2,1.2,1.2],["H",-1.2,-1.2,1.2],["H",-1.2,1.2,-1.2],["H",1.2,-1.2,-1.2]],
+          bonds:[[0,1,1],[0,2,1],[0,3,1],[0,4,1]]
+        },
+        {
+          id:"C2H6", name:"Etan", formula:"C₂H₆", group:"Ankan", cat:"hydrocarbon", hyb:"sp³ • Hai tứ diện nối C–C",
+          ctct:"CH₃–CH₃ • Nhóm chức: Không có", props:"Khí không màu, thành phần khí thiên nhiên.",
+          chem:"Thế halogen, cracking, cháy tạo CO₂ + H₂O.",
+          rxEq:"2C₂H₆ + 7O₂ → 4CO₂ + 6H₂O", rxTitle:"Đốt cháy Etan", rxType:"Cháy tỏa nhiệt", rxDh:"-1560 kJ",
+          atoms:[["C",-0.9,0,0],["C",0.9,0,0],["H",-1.5,1.2,0.7],["H",-1.5,-1.1,0.9],["H",-1.5,-0.1,-1.4],["H",1.5,1.2,-0.7],["H",1.5,-1.1,-0.9],["H",1.5,-0.1,1.4]],
+          bonds:[[0,1,1],[0,2,1],[0,3,1],[0,4,1],[1,5,1],[1,6,1],[1,7,1]]
+        },
+        {
+          id:"C3H8", name:"Propan", formula:"C₃H₈", group:"Ankan", cat:"hydrocarbon", hyb:"sp³ • Mạch gấp khúc",
+          ctct:"CH₃–CH₂–CH₃ • Nhóm chức: Không có", props:"Khí hóa lỏng (LPG/gas dân dụng).",
+          chem:"Cháy mạnh, dehiđro hóa tạo propen.",
+          rxEq:"C₃H₈ + 5O₂ → 3CO₂ + 4H₂O", rxTitle:"Đốt cháy Propan", rxType:"Cháy tỏa nhiệt", rxDh:"-2220 kJ",
+          atoms:[["C",-1.5,-0.4,0],["C",0,0.6,0],["C",1.5,-0.4,0],["H",-2.1,-0.2,1.1],["H",-2.1,-0.2,-1.1],["H",-1.5,-1.4,0],["H",0,1.4,1.1],["H",0,1.4,-1.1],["H",2.1,-0.2,1.1],["H",2.1,-0.2,-1.1],["H",1.5,-1.4,0]],
+          bonds:[[0,1,1],[1,2,1],[0,3,1],[0,4,1],[0,5,1],[1,6,1],[1,7,1],[2,8,1],[2,9,1],[2,10,1]]
+        },
+        {
+          id:"C2H4", name:"Etilen", formula:"C₂H₄", group:"Anken", cat:"hydrocarbon", hyb:"sp² • Phẳng (120°)",
+          ctct:"CH₂=CH₂ • Liên kết đôi C=C", props:"Khí không màu, kích thích trái cây chín.",
+          chem:"Cộng Br₂, cộng H₂, trùng hợp tạo PE.",
+          rxEq:"nCH₂=CH₂ → (-CH₂–CH₂-)ₙ", rxTitle:"Trùng hợp Etilen", rxType:"Trùng hợp", rxDh:"-105 kJ",
+          atoms:[["C",-0.85,0,0],["C",0.85,0,0],["H",-1.55,1.05,0],["H",-1.55,-1.05,0],["H",1.55,1.05,0],["H",1.55,-1.05,0]],
+          bonds:[[0,1,2],[0,2,1],[0,3,1],[1,4,1],[1,5,1]]
+        },
+        {
+          id:"C2H2", name:"Axetilen", formula:"C₂H₂", group:"Ankin", cat:"hydrocarbon", hyb:"sp • Thẳng (180°)",
+          ctct:"CH≡CH • Liên kết ba C≡C", props:"Khí dùng trong đèn xì oxi-axetilen.",
+          chem:"Cộng Br₂/H₂, cháy nhiệt độ rất cao.",
+          rxEq:"2C₂H₂ + 5O₂ → 4CO₂ + 2H₂O", rxTitle:"Đốt cháy Axetilen", rxType:"Nhiệt độ >3000°C", rxDh:"-2599 kJ",
+          atoms:[["C",-0.75,0,0],["C",0.75,0,0],["H",-2.0,0,0],["H",2.0,0,0]],
+          bonds:[[0,1,3],[0,2,1],[1,3,1]]
+        },
+        {
+          id:"C6H6", name:"Benzen", formula:"C₆H₆", group:"Aren (Thơm)", cat:"hydrocarbon", hyb:"sp² • Vòng thơm",
+          ctct:"Vòng 6 cạnh đều (liên kết π liên hợp)", props:"Chất lỏng không màu, mùi đặc trưng.",
+          chem:"Thế Br₂ (Fe, t°), cộng H₂ tạo xiclohexan.",
+          rxEq:"C₆H₆ + Br₂ → C₆H₅Br + HBr", rxTitle:"Brom hóa Benzen", rxType:"Thế thơm", rxDh:"-48 kJ",
+          atoms:(()=>{const a=[];for(let i=0;i<6;i++){const t=i*Math.PI/3;a.push(["C",Math.cos(t)*1.45,Math.sin(t)*1.45,0]);a.push(["H",Math.cos(t)*2.55,Math.sin(t)*2.55,0]);}return a;})(),
+          bonds:[[0,2,4],[2,4,4],[4,6,4],[6,8,4],[8,10,4],[10,0,4],[0,1,1],[2,3,1],[4,5,1],[6,7,1],[8,9,1],[10,11,1]]
+        },
+        {
+          id:"CH3Cl", name:"Clometan", formula:"CH₃Cl", group:"Dẫn xuất halogen", cat:"bio", hyb:"sp³ • Tứ diện",
+          ctct:"CH₃–Cl • Nhóm –Cl", props:"Khí không màu, dễ hóa lỏng.",
+          chem:"Thủy phân với NaOH tạo CH₃OH + NaCl.",
+          rxEq:"CH₃Cl + NaOH → CH₃OH + NaCl", rxTitle:"Thủy phân Clometan", rxType:"Thế", rxDh:"-75 kJ",
+          atoms:[["C",-0.2,0,0],["Cl",1.55,0,0],["H",-0.8,1.15,0.6],["H",-0.8,-1.1,0.6],["H",-0.8,-0.05,-1.25]],
+          bonds:[[0,1,1],[0,2,1],[0,3,1],[0,4,1]]
+        },
+        {
+          id:"C2H5OH", name:"Etanol", formula:"C₂H₅OH", group:"Ancol", cat:"oxygen", hyb:"sp³ • Nhóm –OH",
+          ctct:"CH₃–CH₂–OH • Nhóm chức –OH", props:"Chất lỏng không màu, tan vô hạn trong nước.",
+          chem:"Tác dụng Na giải phóng H₂, este hóa.",
+          rxEq:"2C₂H₅OH + 2Na → 2C₂H₅ONa + H₂↑", rxTitle:"Etanol + Natri", rxType:"Khí H₂↑", rxDh:"-132 kJ",
+          atoms:[["C",-1.1,0,0],["C",0.45,0.2,0],["O",1.35,-0.9,0],["H",2.25,-0.55,0],["H",-1.5,1.0,0.4],["H",-1.5,-0.55,0.9],["H",-1.5,-0.55,-0.9],["H",0.75,1.1,0.55],["H",0.75,1.1,-0.55]],
+          bonds:[[0,1,1],[1,2,1],[2,3,1],[0,4,1],[0,5,1],[0,6,1],[1,7,1],[1,8,1]]
+        },
+        {
+          id:"C6H5OH", name:"Phenol", formula:"C₆H₅OH", group:"Phenol", cat:"oxygen", hyb:"sp² • –OH liên hợp",
+          ctct:"C₆H₅–OH • Tính axit yếu", props:"Tinh thể rắn không màu, ít tan trong nước lạnh.",
+          chem:"Tác dụng Na và NaOH.",
+          rxEq:"C₆H₅OH + NaOH → C₆H₅ONa + H₂O", rxTitle:"Phenol + Xút", rxType:"Trung hòa yếu", rxDh:"-31 kJ",
+          atoms:(()=>{const a=[];for(let i=0;i<6;i++){const t=i*Math.PI/3;a.push(["C",Math.cos(t)*1.45-0.4,Math.sin(t)*1.45,0]);if(i>0)a.push(["H",Math.cos(t)*2.55-0.4,Math.sin(t)*2.55,0]);}a.push(["O",2.15,0,0],["H",2.95,0.55,0]);return a;})(),
+          bonds:[[0,1,4],[1,3,4],[3,5,4],[5,7,4],[7,9,4],[9,0,4],[1,2,1],[3,4,1],[5,6,1],[7,8,1],[9,10,1],[0,11,1],[11,12,1]]
+        },
+        {
+          id:"HCHO", name:"Anđehit fomic", formula:"HCHO", group:"Anđehit", cat:"oxygen", hyb:"sp² • Phẳng",
+          ctct:"H–CH=O • Nhóm chức –CHO", props:"Khí mùi hắc, dung dịch gọi là fomon.",
+          chem:"Phản ứng tráng bạc tạo Ag↓.",
+          rxEq:"HCHO + 4AgNO₃ + 6NH₃ + 2H₂O → CO₂ + 4Ag↓ + ...", rxTitle:"Tráng bạc HCHO", rxType:"Oxi hóa-khử", rxDh:"-290 kJ",
+          atoms:[["C",0,0,0],["O",1.3,0.45,0],["H",-1.05,0.85,0],["H",-1.05,-0.85,0]],
+          bonds:[[0,1,2],[0,2,1],[0,3,1]]
+        },
+        {
+          id:"CH3COCH3", name:"Axeton", formula:"CH₃COCH₃", group:"Xeton", cat:"oxygen", hyb:"sp²/sp³ • C=O",
+          ctct:"CH₃–C(=O)–CH₃", props:"Chất lỏng dễ bay hơi, dung môi hữu cơ.",
+          chem:"Cộng H₂ tạo ancol isopropylic.",
+          rxEq:"CH₃COCH₃ + H₂ → CH₃–CH(OH)–CH₃", rxTitle:"Hiđro hóa Axeton", rxType:"Cộng H₂", rxDh:"-55 kJ",
+          atoms:[["C",0,0,0],["O",0,1.45,0],["C",-1.4,-0.65,0],["C",1.4,-0.65,0],["H",-1.95,-0.35,0.95],["H",-1.95,-0.35,-0.95],["H",-1.35,-1.7,0],["H",1.95,-0.35,0.95],["H",1.95,-0.35,-0.95],["H",1.35,-1.7,0]],
+          bonds:[[0,1,2],[0,2,1],[0,3,1],[2,4,1],[2,5,1],[2,6,1],[3,7,1],[3,8,1],[3,9,1]]
+        },
+        {
+          id:"CH3COOH", name:"Axit axetic", formula:"CH₃COOH", group:"Axit cacboxylic", cat:"oxygen", hyb:"sp² • –COOH",
+          ctct:"CH₃–COOH • Nhóm chức –COOH", props:"Chất lỏng chua, giấm ăn 2–5%.",
+          chem:"Làm đỏ quỳ tím, este hóa với ancol.",
+          rxEq:"CH₃COOH + C₂H₅OH ⇄ CH₃COOC₂H₅ + H₂O", rxTitle:"Este hóa", rxType:"Thuận nghịch", rxDh:"-12 kJ",
+          atoms:[["C",-0.8,0,0],["C",0.85,0,0],["O",1.55,1.15,0],["O",1.45,-1.15,0],["H",2.42,-1.05,0],["H",-1.3,1.0,0.4],["H",-1.3,-0.55,0.9],["H",-1.3,-0.55,-0.9]],
+          bonds:[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[0,5,1],[0,6,1],[0,7,1]]
+        },
+        {
+          id:"CH3COOC2H5", name:"Etyl axetat", formula:"CH₃COOC₂H₅", group:"Este", cat:"oxygen", hyb:"sp²/sp³ • –COO–",
+          ctct:"CH₃–COO–C₂H₅", props:"Chất lỏng thơm, dùng làm dung môi.",
+          chem:"Thủy phân trong kiềm (xà phòng hóa).",
+          rxEq:"CH₃COOC₂H₅ + NaOH → CH₃COONa + C₂H₅OH", rxTitle:"Xà phòng hóa", rxType:"Thủy phân kiềm", rxDh:"-48 kJ",
+          atoms:[["C",-1.8,0.2,0],["C",-0.35,0.2,0],["O",-0.05,1.35,0],["O",0.45,-0.85,0],["C",1.85,-0.85,0],["C",2.6,0.4,0],["H",-2.3,1.1,0.4],["H",-2.3,-0.6,0.8],["H",-2.3,-0.6,-0.8],["H",2.2,1.25,0.5],["H",3.65,0.3,0.3]],
+          bonds:[[0,1,1],[1,2,2],[1,3,1],[3,4,1],[4,5,1],[0,6,1],[0,7,1],[0,8,1],[5,9,1],[5,10,1]]
+        },
+        {
+          id:"C6H12O6", name:"Glucozơ", formula:"C₆H₁₂O₆", group:"Cacbohiđrat", cat:"oxygen", hyb:"sp³ • Vòng 6 cạnh",
+          ctct:"Vòng piranozơ (nhiều –OH)", props:"Chất rắn kết tinh không màu, vị ngọt.",
+          chem:"Tráng bạc, lên men tạo ancol etylic.",
+          rxEq:"C₆H₁₂O₆ → 2C₂H₅OH + 2CO₂↑", rxTitle:"Lên men rượu", rxType:"Sinh học", rxDh:"-69 kJ",
+          atoms:(()=>{const a=[];for(let i=0;i<5;i++){const t=i*Math.PI/3-0.3;a.push(["C",Math.cos(t)*1.6,Math.sin(t)*1.4,0]);}a.push(["O",Math.cos(5*Math.PI/3-0.3)*1.6,Math.sin(5*Math.PI/3-0.3)*1.4,0]);for(let i=0;i<5;i++){const t=i*Math.PI/3-0.3;a.push(["O",Math.cos(t)*2.55,Math.sin(t)*2.35,0.35]);}return a;})(),
+          bonds:[[0,1,1],[1,2,1],[2,3,1],[3,4,1],[4,5,1],[5,0,1],[0,6,1],[1,7,1],[2,8,1],[3,9,1],[4,10,1]]
+        },
+        {
+          id:"NH2CH2COOH", name:"Glyxin", formula:"C₂H₅NO₂", group:"Amino axit", cat:"bio", hyb:"sp³/sp² • Lưỡng tính",
+          ctct:"H₂N–CH₂–COOH", props:"Tinh thể rắn, vị ngọt nhẹ.",
+          chem:"Tác dụng axit & bazơ (lưỡng tính).",
+          rxEq:"H₂N–CH₂–COOH + HCl → ClH₃N–CH₂–COOH", rxTitle:"Glyxin + HCl", rxType:"Lưỡng tính", rxDh:"-38 kJ",
+          atoms:[["N",-2.1,0.2,0],["C",-0.7,0.2,0],["C",0.85,0.2,0],["O",1.5,1.3,0],["O",1.45,-0.95,0],["H",-2.65,1.0,0.4],["H",-2.65,-0.6,0.4],["H",-1.05,1.15,0.55],["H",-1.05,-0.75,-0.55],["H",2.4,-0.85,0]],
+          bonds:[[0,1,1],[1,2,1],[2,3,2],[2,4,1],[0,5,1],[0,6,1],[1,7,1],[1,8,1],[4,9,1]]
+        }
+      ];
+
+      /* ===================================================================
+         4. CANVAS 3D PROJECTION & TOUCH/MOUSE CONTROLS
+         =================================================================== */
+      const canvas = document.getElementById("scene-canvas");
+      const g2 = canvas.getContext("2d");
+      let W = window.innerWidth, H = window.innerHeight, DPR = 1;
+      let rotX = 0.35, rotY = 0.45, zoom = 1.0, shake = 0;
+
+      function resizeCanvas() {
+        W = window.innerWidth; H = window.innerHeight;
+        DPR = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        g2.setTransform(DPR, 0, 0, DPR, 0, 0);
+      }
+      window.addEventListener("resize", resizeCanvas);
+      resizeCanvas();
+
+      let dragging = false, lastX = 0, lastY = 0, pinchDist = 0;
+      canvas.addEventListener("pointerdown", e => { dragging = true; lastX = e.clientX; lastY = e.clientY; });
+      window.addEventListener("pointerup", () => { dragging = false; pinchDist = 0; });
+      window.addEventListener("pointermove", e => {
+        if (!dragging) return;
+        const dx = e.clientX - lastX, dy = e.clientY - lastY;
+        lastX = e.clientX; lastY = e.clientY;
+        rotY += dx * 0.0085;
+        rotX = Math.max(-1.45, Math.min(1.45, rotX + dy * 0.0085));
+      });
+      canvas.addEventListener("wheel", e => {
+        e.preventDefault();
+        zoom = Math.max(0.5, Math.min(2.4, zoom - e.deltaY * 0.001));
+      }, { passive: false });
+      canvas.addEventListener("touchmove", e => {
+        if (e.touches.length === 2) {
+          const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+          if (pinchDist > 0) zoom = Math.max(0.5, Math.min(2.4, zoom * (d / pinchDist)));
+          pinchDist = d;
+        }
+      }, { passive: true });
+
+      function project(x, y, z) {
+        const cy = Math.cos(rotY), sy = Math.sin(rotY);
+        const cx = Math.cos(rotX), sx = Math.sin(rotX);
+        const x1 = x * cy - z * sy, z1 = x * sy + z * cy;
+        const y2 = y * cx - z1 * sx, z2 = y * sx + z1 * cx;
+        const fov = Math.min(W, H) * 0.92 * zoom;
+        const depth = 12 + z2;
+        const sc = fov / Math.max(2.5, depth);
+        const sxShake = shake > 0 ? (Math.random() - 0.5) * shake * 22 : 0;
+        const syShake = shake > 0 ? (Math.random() - 0.5) * shake * 22 : 0;
+        return { x: W * 0.5 + x1 * sc + sxShake, y: H * 0.48 - y2 * sc + syShake, z: z2, sc };
+      }
+
+      function drawSphere3D(x, y, z, radius, baseColor, glowColor, alpha) {
+        const p = project(x, y, z);
+        const rad = Math.max(2.2, radius * p.sc);
+        if (glowColor) {
+          const gg = g2.createRadialGradient(p.x, p.y, rad * 0.1, p.x, p.y, rad * 2.1);
+          gg.addColorStop(0, glowColor);
+          gg.addColorStop(1, "rgba(0,0,0,0)");
+          g2.globalAlpha = (alpha == null ? 1 : alpha) * 0.45;
+          g2.fillStyle = gg; g2.beginPath(); g2.arc(p.x, p.y, rad * 2.1, 0, Math.PI * 2); g2.fill();
+        }
+        const sg = g2.createRadialGradient(p.x - rad * 0.32, p.y - rad * 0.32, rad * 0.08, p.x, p.y, rad);
+        sg.addColorStop(0, "#ffffff"); sg.addColorStop(0.28, baseColor); sg.addColorStop(1, "#090d16");
+        g2.globalAlpha = alpha == null ? 1 : alpha;
+        g2.fillStyle = sg; g2.beginPath(); g2.arc(p.x, p.y, rad, 0, Math.PI * 2); g2.fill();
+        g2.globalAlpha = 1;
+        return p.z;
+      }
+
+      /* ===================================================================
+         5. APP STATE
+         =================================================================== */
+      let mode = "atom";
+      let curEl = ELEMENTS[5];
+      let paused = false, speed = 1.0, showOrbits = true, explode = 0, focus = null, scanTimer = null;
+      let atomCache = null;
+
+      let labSlots = [byId("H2"), byId("O2"), null];
+      let activeSlot = null, rxAnim = null, rxResult = null;
+
+      const ACIDS = { HCl:{n:"HCl",h:1,s:true}, H2SO4:{n:"H₂SO₄",h:2,s:true}, HNO3:{n:"HNO₃",h:1,s:true}, CH3COOH:{n:"CH₃COOH",h:1,s:false} };
+      const BASES = { NaOH:{n:"NaOH",oh:1,s:true}, KOH:{n:"KOH",oh:1,s:true}, CaOH2:{n:"Ca(OH)₂",oh:2,s:true}, BaOH2:{n:"Ba(OH)₂",oh:2,s:true}, NH3:{n:"NH₃",oh:1,s:false} };
+      let ab = { a:"HCl", b:"NaOH", ind:"phenol", aVol:20, bVol:0, ph:1.0, dropY:null, dropColor:"#38bdf8", precip:[], steam:[] };
+
+      let curGrade = 6, rgFilter = "all";
+      let freePickerOpen = false;
+      let freeMix = [{ z: 1, count: 2 }, { z: 8, count: 1 }];
+      let freeTempK = 300, freeCatalyst = false, freeIgnition = false;
+      let freeSim = null;
+
+      let curOrg = ORGANIC_MOLECULES[0], orgCat = "all", orgMode = "ballstick", orgSpread = false, orgLabels = true;
+
+      function toast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg; el.classList.remove("hidden");
+        clearTimeout(toast._t); toast._t = setTimeout(() => el.classList.add("hidden"), 2200);
+      }
+
+      function buildAtomCache(el) {
+        const totalReal = el.z + el.neutrons;
+        const maxN = 56;
+        let vP = el.z, vN = el.neutrons;
+        if (totalReal > maxN) { const k = maxN / totalReal; vP = Math.max(1, Math.round(el.z * k)); vN = Math.max(1, maxN - vP); }
+        const total = vP + vN;
+        const arr = Array(vP).fill(true).concat(Array(vN).fill(false));
+        for (let i = arr.length - 1; i > 0; i--) { const j = (i * 17 + el.z * 13) % (i + 1); [arr[i], arr[j]] = [arr[j], arr[i]]; }
+        const golden = Math.PI * (3 - Math.sqrt(5));
+        const nucleons = arr.map((isP, i) => {
+          const r = total > 1 ? 0.52 * Math.cbrt(total * ((i + 0.5) / total)) : 0;
+          const y = total > 1 ? 1 - (i / (total - 1)) * 2 : 0;
+          const ry = Math.sqrt(Math.max(0, 1 - y * y)), th = golden * i;
+          const bx = Math.cos(th) * ry * r, by = y * r, bz = Math.sin(th) * ry * r;
+          return { isP, bx, by, bz, ex: (isP ? -3.4 : 3.4) + bx * 1.25, ey: by * 1.25, ez: bz * 1.25 };
+        });
+        const shells = shellsForZ(el.z);
+        const electrons = [];
+        shells.forEach((cnt, si) => {
+          const rad = 2.6 + Math.cbrt(total) * 0.4 + si * 1.45;
+          const tiltX = si * 0.55 + 0.35, tiltZ = (si % 2 === 0 ? 1 : -1) * 0.32;
+          const spd = (1.5 / (1 + si * 0.4)) * (si % 2 === 0 ? 1 : -1);
+          for (let ei = 0; ei < cnt; ei++) {
+            electrons.push({ si, rad, tiltX, tiltZ, angle: (ei / cnt) * Math.PI * 2, spd });
+          }
+        });
+        atomCache = { el, shells, nucleons, electrons };
+
+        const cat = CATS[el.cat];
+        const box = document.getElementById("hud-sym-box");
+        box.style.borderColor = cat.color; box.style.background = cat.color + "26";
+        document.getElementById("hud-z").textContent = el.z;
+        document.getElementById("hud-sym").textContent = el.symbol;
+        document.getElementById("hud-mass").textContent = el.mass;
+        document.getElementById("hud-name").textContent = el.name;
+        document.getElementById("hud-en").textContent = `(${el.en})`;
+        document.getElementById("hud-cat").textContent = cat.label; document.getElementById("hud-cat").style.color = cat.color;
+        document.getElementById("hud-shells").textContent = `Lớp e⁻: ${shells.join(", ")} • ${el.state}`;
+        document.getElementById("cnt-p").textContent = el.z;
+        document.getElementById("cnt-n").textContent = el.neutrons;
+        document.getElementById("cnt-e").textContent = el.z;
+      }
+
+      function renderSlots() {
+        for (let i = 0; i < 3; i++) {
+          const it = labSlots[i];
+          document.getElementById(`slot-${i}-s`).textContent = it ? it.sym : "+";
+          document.getElementById(`slot-${i}-n`).textContent = it ? it.name : (i === 2 ? "Tùy chọn" : `Chất ${i + 1}`);
+        }
+      }
+
+      function runReaction(presetKey) {
+        const res = evalReaction(labSlots, presetKey);
+        if (!res) { toast("Chọn ít nhất 2 chất để phản ứng!"); return; }
+        rxResult = res;
+        document.getElementById("rx-card").classList.remove("hidden");
+        document.getElementById("rx-type").textContent = res.type;
+        document.getElementById("rx-dh").textContent = "ΔH = " + res.dh;
+        document.getElementById("rx-title").textContent = res.title;
+        document.getElementById("rx-eq").textContent = res.eq;
+        document.getElementById("rx-obs").textContent = "Hiện tượng: " + res.obs;
+        document.getElementById("rx-exp").textContent = res.exp;
+
+        const particles = [];
+        if (res.effect === "explode") {
+          sfxBoom(); shake = 0.85;
+          for (let i = 0; i < 75; i++) {
+            const ang = Math.random() * Math.PI * 2, elev = (Math.random() - 0.35) * Math.PI;
+            const spd = 2.5 + Math.random() * 8.5;
+            particles.push({ x:0, y:0, z:0, vx:Math.cos(ang)*Math.cos(elev)*spd, vy:Math.sin(elev)*spd+2.5, vz:Math.sin(ang)*Math.cos(elev)*spd, r:0.16+Math.random()*0.2, col:i<45?"#fbbf24":res.color, life:1.6+Math.random()*1.1, g:11 });
+          }
+          for (let i = 0; i < 18; i++) {
+            particles.push({ x:(Math.random()-0.5)*2, y:0, z:(Math.random()-0.5)*2, vx:(Math.random()-0.5)*0.9, vy:1.2+Math.random()*1.4, vz:(Math.random()-0.5)*0.9, r:0.7+Math.random()*0.8, col:"#64748b", life:2.8, g:-0.4 });
+          }
+        } else if (res.effect === "bubble") {
+          sfxFizz();
+          for (let i = 0; i < 45; i++) particles.push({ x:(Math.random()-0.5)*4, y:-2+Math.random()*3, z:(Math.random()-0.5)*2, vx:0, vy:1.5+Math.random()*2, vz:0, r:0.14, col:"#e0f2fe", life:4, g:0 });
+        } else if (res.effect === "precip") {
+          sfxFizz();
+          for (let i = 0; i < 65; i++) particles.push({ x:(Math.random()-0.5)*4.5, y:2+Math.random()*2, z:(Math.random()-0.5)*2.5, vx:0, vy:-0.8-Math.random()*0.7, vz:0, r:0.14, col:res.color, life:5, g:0 });
+        } else {
+          sfxFizz();
+        }
+        rxAnim = { t: 0, res, particles, temp: 25 };
+      }
+
+      function updateAB() {
+        const a = ACIDS[ab.a], b = BASES[ab.b];
+        const molH = ab.aVol * 0.001 * 0.1 * a.h, molOH = ab.bVol * 0.001 * 0.1 * b.oh;
+        const tot = Math.max(0.001, (ab.aVol + ab.bVol) * 0.001);
+        const d = molH - molOH;
+        let ph = 7.0;
+        if (d > 1e-6) { const c = d / tot; ph = a.s ? Math.max(0.5, -Math.log10(c)) : Math.max(2.6, 0.5 * (4.76 - Math.log10(c))); }
+        else if (d < -1e-6) { const c = -d / tot; ph = Math.min(13.8, 14 - (b.s ? Math.max(0.5, -Math.log10(c)) : Math.max(2.6, 0.5 * (4.75 - Math.log10(c))))); }
+        ab.ph = ph;
+
+        const isPrecip = ab.a === "H2SO4" && (ab.b === "BaOH2" || ab.b === "CaOH2") && ab.bVol > 0;
+        if (isPrecip && ab.precip.length === 0) {
+          for (let i = 0; i < 55; i++) ab.precip.push({ x:(Math.random()-0.5)*3.4, y:0.4+Math.random()*1.4, z:(Math.random()-0.5)*1.6, vy:0.5+Math.random()*0.5 });
+        } else if (!isPrecip) ab.precip = [];
+
+        document.getElementById("ab-ph").textContent = "pH " + ph.toFixed(1);
+        document.getElementById("ab-marker").style.left = ((ph / 14) * 100) + "%";
+        document.getElementById("ab-vol").textContent = `A: ${ab.aVol}mL | B: ${ab.bVol}mL`;
+        document.getElementById("ab-status").textContent = ph < 6.5 ? "Môi trường Axit" : (ph > 7.5 ? "Môi trường Bazơ" : "Trung tính (pH ~7)");
+        document.getElementById("ab-eq").textContent = isPrecip ? `${a.n} + ${b.n} → ${ab.b==="BaOH2"?"BaSO₄↓":"CaSO₄↓"} + 2H₂O` : `${a.n} + ${b.n} → Muối + H₂O`;
+        document.getElementById("ab-ion").textContent = isPrecip ? `${b.n} + SO₄²⁻ → Kết tủa trắng` : "Ion rút gọn: H⁺ + OH⁻ → H₂O";
+      }
+
+      function setMode(m) {
+        mode = m;
+        ["atom","lab","ab","curr","free","org"].forEach(k => {
+          document.getElementById("panel-" + k).classList.toggle("hidden", k !== m);
+          document.getElementById("hud-" + k).classList.toggle("hidden", k !== m);
+        });
+        document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === m));
+        document.getElementById("rx-card").classList.toggle("hidden", (m !== "lab" && m !== "free") || !rxResult);
+        document.getElementById("ab-card").classList.toggle("hidden", m !== "ab");
+        document.getElementById("org-card").classList.toggle("hidden", m !== "org");
+        if (m === "ab") updateAB();
+        if (m === "curr") renderCurr();
+        if (m === "free") { renderFreeChips(); initFreeSim(false); }
+        if (m === "org") renderOrgUI();
+      }
+
+      /* ===================================================================
+         5B. FREE ELEMENT SANDBOX
+         =================================================================== */
+      function totalFreeAtoms() { return freeMix.reduce((s, x) => s + x.count, 0); }
+
+      function renderFreeChips() {
+        const box = document.getElementById("free-chips");
+        if (!box) return;
+        let totP = 0, totN = 0, totE = 0, mass = 0;
+        const html = freeMix.map((entry, idx) => {
+          const el = ELEMENTS.find(e => e.z === entry.z) || ELEMENTS[0];
+          const col = CATS[el.cat].color;
+          totP += el.z * entry.count; totN += el.neutrons * entry.count; totE += el.z * entry.count; mass += el.mass * entry.count;
+          return `<span class="atom-chip" style="border-color:${col}88;">
+            <span style="color:${col};">${el.symbol}</span>
+            <button type="button" class="chip-ctl" data-act="dec" data-i="${idx}">−</button>
+            <span>${entry.count}</span>
+            <button type="button" class="chip-ctl" data-act="inc" data-i="${idx}">+</button>
+            <button type="button" class="chip-ctl" data-act="del" data-i="${idx}">×</button>
+          </span>`;
+        }).join("");
+        box.innerHTML = html || `<span style="font-size:10px;color:#94a3b8;">Chưa có nguyên tử — bấm "+ Thêm nguyên tố (118)"</span>`;
+        document.getElementById("free-meta").textContent = `${totalFreeAtoms()} hạt • ${mass.toFixed(1)} g/mol • P:${totP} N:${totN} E:${totE}`;
+
+        box.querySelectorAll(".chip-ctl").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = Number(btn.dataset.i), act = btn.dataset.act, item = freeMix[idx];
+            if (!item) return;
+            if (act === "inc") { if (totalFreeAtoms() >= 14) { toast("Tối đa 14 nguyên tử"); return; } item.count++; }
+            else if (act === "dec") { item.count--; if (item.count <= 0) freeMix.splice(idx, 1); }
+            else if (act === "del") { freeMix.splice(idx, 1); }
+            renderFreeChips(); initFreeSim(false);
+          });
+        });
+      }
+
+      function inferFreeReaction() {
+        const expanded = [];
+        freeMix.forEach(m => { for (let i = 0; i < m.count; i++) expanded.push(ELEMENTS.find(e => e.z === m.z)); });
+        const valid = expanded.filter(Boolean);
+        if (valid.length < 2) return null;
+
+        const counts = {};
+        freeMix.forEach(m => { const el = ELEMENTS.find(e => e.z === m.z); if (el) counts[el.symbol] = (counts[el.symbol] || 0) + m.count; });
+        const cats = valid.map(e => e.cat);
+        const syms = Object.keys(counts).sort();
+
+        if (cats.some(c => c === "noble") && !(freeTempK >= 2200 && freeCatalyst)) {
+          sfxBuzz();
+          return { ok:false, bounce:true, effect:"bounce", temp:Math.round(freeTempK-273), dh:"0 kJ", eq:syms.join(" + ")+" ⇏ Trơ", title:"Không liên kết (Khí hiếm)", type:"Bền vững", color:"#c084fc", obs:"Các nguyên tử khí hiếm bật ra, không tạo liên kết.", exp:"Lớp vỏ electron đã bão hòa." };
+        }
+        if ((counts.H || 0) >= 2 && (counts.O || 0) >= 1 && (freeIgnition || freeTempK >= 850 || freeCatalyst)) {
+          const isDet = (counts.O || 0) >= 2 || freeIgnition;
+          return { ok:true, bounce:false, effect:isDet?"explode":"fire", temp:isDet?2680:1450, dh:"-572 kJ", eq:(counts.O||0)>=2?"2H₂ + O₂ → 2H₂O + O₂↑ (Nổ)":"2H₂ + O₂ → 2H₂O", title:isDet?"Hỗn hợp nổ H₂/O₂":"Phân tử H₂O", type:isDet?"Nổ mạnh":"Cộng hóa trị", color:"#38bdf8", obs:isDet?"Sóng xung kích lan tỏa, mảnh văng mạnh.":"Liên kết cộng hóa trị tạo góc gãy.", exp:"Tương tác H và O ở nhiệt độ/kích hoạt cao." };
+        }
+        const alk = valid.find(e => e.cat === "alkali"), hal = valid.find(e => e.cat === "halogen");
+        if (alk && hal) {
+          return { ok:true, bounce:false, effect:"fire", temp:820, dh:"-411 kJ", eq:`${alk.symbol} + ${hal.symbol} → ${alk.symbol}${hal.symbol}`, title:`Muối ion ${alk.name}–${hal.name}`, type:"Liên kết ion", color:"#facc15", obs:"Hút tĩnh điện xếp cụm bền.", exp:"Chênh lệch độ âm điện lớn." };
+        }
+        if (valid.every(e => CATS[e.cat].metal)) {
+          return { ok:true, bounce:false, effect:"bubble", temp:Math.round(freeTempK-273), dh:"-120 kJ", eq:syms.join("–")+" → Hợp kim", title:"Liên kết kim loại 3D", type:"Biển electron", color:"#eab308", obs:"Hạt nhân kim loại xếp khít.", exp:"Đặc trưng hợp kim." };
+        }
+        const formula = freeMix.map(m => { const el = ELEMENTS.find(e => e.z === m.z); return el ? (el.symbol + (m.count > 1 ? m.count : "")) : ""; }).join("");
+        return { ok:true, bounce:false, effect:freeIgnition?"explode":"bubble", temp:freeIgnition?1650:Math.round(freeTempK-273), dh:freeCatalyst?"-310 kJ":"-180 kJ", eq:syms.join(" + ")+" → "+formula, title:"Cụm phân tử "+formula, type:"Tương tác 3D", color:"#34d399", obs:"Chia sẻ mật độ electron quanh tâm.", exp:"Suy luận từ hóa trị & điều kiện." };
+      }
+
+      function initFreeSim(trigger) {
+        const nodes = [], total = Math.max(1, totalFreeAtoms());
+        let k = 0;
+        freeMix.forEach(m => {
+          const el = ELEMENTS.find(e => e.z === m.z) || ELEMENTS[0];
+          const col = CATS[el.cat].color;
+          for (let c = 0; c < m.count; c++) {
+            const ang = (k / total) * Math.PI * 2, r = total === 1 ? 0 : 2.8;
+            nodes.push({ el, col, x:Math.cos(ang)*r, y:Math.sin(ang*1.5)*0.8, z:Math.sin(ang)*r, tx:Math.cos(ang)*1.35, ty:Math.sin(ang*2)*0.45, tz:Math.sin(ang)*1.35 });
+            k++;
+          }
+        });
+        freeSim = { nodes, bonded:false, bounce:false, particles:[] };
+        if (!trigger) return;
+        const res = inferFreeReaction();
+        if (!res) { toast("Thêm ít nhất 2 nguyên tử!"); return; }
+        rxResult = res;
+        document.getElementById("rx-card").classList.remove("hidden");
+        document.getElementById("rx-type").textContent = res.type;
+        document.getElementById("rx-dh").textContent = "ΔH = " + res.dh;
+        document.getElementById("rx-title").textContent = res.title;
+        document.getElementById("rx-eq").textContent = res.eq;
+        document.getElementById("rx-obs").textContent = "Hiện tượng: " + res.obs;
+        document.getElementById("rx-exp").textContent = res.exp;
+        freeSim.bonded = res.ok; freeSim.bounce = res.bounce;
+        if (res.effect === "explode") {
+          sfxBoom(); shake = 0.9;
+          for (let i = 0; i < 65; i++) {
+            const a = Math.random()*Math.PI*2, elv = (Math.random()-0.3)*Math.PI, sp = 3+Math.random()*8;
+            freeSim.particles.push({ x:0, y:0, z:0, vx:Math.cos(a)*Math.cos(elv)*sp, vy:Math.sin(elv)*sp+2, vz:Math.sin(a)*Math.cos(elv)*sp, r:0.16+Math.random()*0.18, col:i<35?"#fbbf24":res.color, life:1.8, g:10 });
+          }
+        } else if (res.ok) sfxFizz();
+      }
+
+      /* ===================================================================
+         6. MODALS & CURRICULUM RENDERERS
+         =================================================================== */
+      function renderPT() {
+        const grid = document.getElementById("pt-grid");
+        let html = `<div class="el-tile" style="grid-row:6;grid-column:3;background:rgba(244,114,182,0.16);font-size:9px;font-weight:800;">57-71</div>`;
+        html += `<div class="el-tile" style="grid-row:7;grid-column:3;background:rgba(232,121,249,0.16);font-size:9px;font-weight:800;">89-103</div>`;
+        html += `<div style="grid-row:8;grid-column:1 / span 18;height:10px;"></div>`;
+        ELEMENTS.forEach(el => {
+          const col = CATS[el.cat].color;
+          html += `<button type="button" class="el-tile ${el.z===curEl.z?"selected":""}" data-z="${el.z}" style="grid-row:${el.row};grid-column:${el.col};background:${col}28;border-color:${col}88;"><span class="z">${el.z}</span><span class="s">${el.symbol}</span><span class="n">${el.name}</span></button>`;
+        });
+        grid.innerHTML = html;
+        grid.querySelectorAll(".el-tile[data-z]").forEach(b => b.addEventListener("click", () => {
+          const el = ELEMENTS.find(x => x.z === Number(b.dataset.z));
+          if (!el) return;
+          if (freePickerOpen) {
+            freePickerOpen = false;
+            const ex = freeMix.find(m => m.z === el.z);
+            if (ex) ex.count = Math.min(8, ex.count + 1); else freeMix.push({ z: el.z, count: 1 });
+            renderFreeChips(); initFreeSim(false); setMode("free");
+          } else if (activeSlot !== null) { labSlots[activeSlot] = fromEl(el); activeSlot = null; renderSlots(); setMode("lab"); }
+          else { curEl = el; buildAtomCache(el); setMode("atom"); }
+          document.getElementById("pt-modal").classList.add("hidden");
+        }));
+      }
+
+      function renderReagents() {
+        const list = rgFilter === "all" ? REAGENTS : REAGENTS.filter(r => r.g === rgFilter);
+        const grid = document.getElementById("rg-grid");
+        grid.innerHTML = list.map(r => `<button type="button" class="reagent-card" data-id="${r.id}"><strong style="color:${r.color};font-size:14px;">${r.sym}</strong><span style="font-size:11px;color:#e2e8f0;">${r.name}</span><span style="font-size:9px;color:#64748b;text-transform:uppercase;">${r.g}</span></button>`).join("");
+        grid.querySelectorAll(".reagent-card").forEach(b => b.addEventListener("click", () => {
+          const r = REAGENTS.find(x => x.id === b.dataset.id);
+          const idx = activeSlot !== null ? activeSlot : (labSlots[0] ? (labSlots[1] ? 2 : 1) : 0);
+          labSlots[idx] = r; activeSlot = null; renderSlots();
+          document.getElementById("rg-modal").classList.add("hidden");
+          setMode("lab");
+        }));
+      }
+
+      function renderCurr() {
+        const gr = document.getElementById("grade-row");
+        gr.innerHTML = [6,7,8,9,10,11,12].map(g => `<button type="button" class="btn ${g===curGrade?"btn-ok":""}" data-g="${g}" style="padding:5px 10px;font-size:10px;">Lớp ${g}</button>`).join("");
+        gr.querySelectorAll("button").forEach(b => b.addEventListener("click", () => { curGrade = Number(b.dataset.g); renderCurr(); }));
+
+        const items = CURR_6_12[curGrade] || [];
+        const cl = document.getElementById("curr-list");
+        cl.innerHTML = items.map((it, i) => `<div class="curr-card"><div><div style="font-size:12px;font-weight:800;">${it.title} <span style="font-size:9px;color:#6ee7b7;">[${it.tag}]</span></div><div style="font-size:10px;color:#94a3b8;margin-top:2px;">${it.note}</div></div><button type="button" class="btn btn-ok" data-i="${i}" style="padding:6px;font-size:10px;">Nạp vào Lab 3D</button></div>`).join("");
+        cl.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+          const it = items[Number(b.dataset.i)];
+          if (!it) return;
+          if (it.z) { curEl = ELEMENTS.find(e => e.z === it.z) || curEl; buildAtomCache(curEl); setMode("atom"); return; }
+          if (it.ab) { ab.a = it.ab.a; ab.b = it.ab.b; ab.ind = it.ab.ind; document.getElementById("sel-acid").value = ab.a; document.getElementById("sel-base").value = ab.b; document.getElementById("sel-ind").value = ab.ind; setMode("ab"); return; }
+          if (it.preset && PRESETS[it.preset]) { labSlots = PRESETS[it.preset].slots.slice(); renderSlots(); setMode("lab"); runReaction(it.preset); return; }
+          if (it.slots) { labSlots = it.slots.slice(); renderSlots(); setMode("lab"); runReaction(null); }
+        }));
+      }
+
+      function renderOrgUI() {
+        const list = orgCat === "all" ? ORGANIC_MOLECULES : ORGANIC_MOLECULES.filter(m => m.cat === orgCat);
+        const box = document.getElementById("org-list");
+        box.innerHTML = list.map(m => `<button type="button" class="btn ${m.id===curOrg.id?"btn-ok":""}" data-id="${m.id}" style="padding:5px 9px;font-size:10px;flex-shrink:0;">${m.name} (${m.formula})</button>`).join("");
+        box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+          const found = ORGANIC_MOLECULES.find(x => x.id === b.dataset.id);
+          if (found) { curOrg = found; renderOrgUI(); }
+        }));
+
+        document.getElementById("org-hud-name").textContent = curOrg.name;
+        document.getElementById("org-hud-formula").textContent = curOrg.formula;
+        document.getElementById("org-hud-group").textContent = `${curOrg.group} • ${curOrg.hyb.split("•")[0].trim()}`;
+        document.getElementById("org-badge-class").textContent = curOrg.group;
+        document.getElementById("org-badge-hyb").textContent = curOrg.hyb;
+        document.getElementById("org-title").textContent = `${curOrg.name} (${curOrg.formula})`;
+        document.getElementById("org-ctct").textContent = curOrg.ctct;
+        document.getElementById("org-props").textContent = "Tính chất: " + curOrg.props;
+        document.getElementById("org-chem").textContent = "Phản ứng: " + curOrg.chem;
+      }
+
+      function runOrganicReaction() {
+        const res = {
+          ok: true, bounce: false, effect: "explode", temp: 1650, dh: curOrg.rxDh,
+          eq: curOrg.rxEq, title: curOrg.rxTitle, type: curOrg.rxType, color: "#34d399",
+          obs: `Mô phỏng phản ứng đặc trưng của ${curOrg.name} (${curOrg.formula}).`,
+          exp: curOrg.chem
+        };
+        setMode("lab");
+        rxResult = res;
+        document.getElementById("rx-card").classList.remove("hidden");
+        document.getElementById("rx-type").textContent = res.type;
+        document.getElementById("rx-dh").textContent = "ΔH = " + res.dh;
+        document.getElementById("rx-title").textContent = res.title;
+        document.getElementById("rx-eq").textContent = res.eq;
+        document.getElementById("rx-obs").textContent = "Hiện tượng: " + res.obs;
+        document.getElementById("rx-exp").textContent = res.exp;
+        sfxBoom(); shake = 0.7;
+        const particles = [];
+        for (let i = 0; i < 60; i++) {
+          const a = Math.random() * Math.PI * 2, elv = (Math.random() - 0.3) * Math.PI, sp = 2.5 + Math.random() * 7;
+          particles.push({ x:0, y:0, z:0, vx:Math.cos(a)*Math.cos(elv)*sp, vy:Math.sin(elv)*sp+2, vz:Math.sin(a)*Math.cos(elv)*sp, r:0.15+Math.random()*0.18, col:i<32?"#fbbf24":"#34d399", life:1.7, g:10 });
+        }
+        rxAnim = { t: 0, res, particles, temp: 25 };
+      }
+
+      /* ===================================================================
+         7. EVENT WIRING
+         =================================================================== */
+      document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => setMode(b.dataset.tab)));
+      document.getElementById("btn-sound").addEventListener("click", () => { soundOn = !soundOn; document.getElementById("btn-sound").textContent = soundOn ? "🔊" : "🔇"; toast(soundOn ? "Đã bật âm thanh" : "Đã tắt âm thanh"); });
+      document.getElementById("btn-open-pt").addEventListener("click", () => { renderPT(); document.getElementById("pt-modal").classList.remove("hidden"); });
+      document.getElementById("btn-close-pt").addEventListener("click", () => { activeSlot = null; freePickerOpen = false; document.getElementById("pt-modal").classList.add("hidden"); });
+      document.getElementById("btn-open-reagents").addEventListener("click", () => { renderReagents(); document.getElementById("rg-modal").classList.remove("hidden"); });
+      document.getElementById("btn-close-rg").addEventListener("click", () => { activeSlot = null; document.getElementById("rg-modal").classList.add("hidden"); });
+      document.querySelectorAll(".rg-f").forEach(b => b.addEventListener("click", () => { rgFilter = b.dataset.f; document.querySelectorAll(".rg-f").forEach(x => x.classList.toggle("btn-accent", x === b)); renderReagents(); }));
+
+      document.getElementById("pt-search").addEventListener("input", e => {
+        const q = e.target.value.trim().toLowerCase();
+        const g1 = document.getElementById("pt-grid"), g2 = document.getElementById("pt-search-grid");
+        if (!q) { g1.classList.remove("hidden"); g2.classList.add("hidden"); return; }
+        const matches = ELEMENTS.filter(el => el.name.toLowerCase().includes(q) || el.en.toLowerCase().includes(q) || el.symbol.toLowerCase().includes(q) || String(el.z) === q);
+        g1.classList.add("hidden"); g2.classList.remove("hidden");
+        g2.innerHTML = matches.map(el => `<button type="button" class="reagent-card" data-z="${el.z}"><strong style="color:${CATS[el.cat].color};">${el.z}. ${el.symbol}</strong><span>${el.name}</span></button>`).join("");
+        g2.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+          const el = ELEMENTS.find(x => x.z === Number(b.dataset.z));
+          if (!el) return;
+          if (freePickerOpen) {
+            freePickerOpen = false;
+            const ex = freeMix.find(m => m.z === el.z);
+            if (ex) ex.count = Math.min(8, ex.count + 1); else freeMix.push({ z: el.z, count: 1 });
+            renderFreeChips(); initFreeSim(false); setMode("free");
+          } else if (activeSlot !== null) { labSlots[activeSlot] = fromEl(el); activeSlot = null; renderSlots(); setMode("lab"); }
+          else { curEl = el; buildAtomCache(el); setMode("atom"); }
+          document.getElementById("pt-modal").classList.add("hidden");
+        }));
+      });
+
+      document.getElementById("rng-explode").addEventListener("input", e => { explode = Number(e.target.value) / 100; document.getElementById("lbl-explode").textContent = e.target.value + "%"; });
+      document.getElementById("btn-explode").addEventListener("click", () => { const t = explode > 0.5 ? 0 : 100; explode = t / 100; document.getElementById("rng-explode").value = t; document.getElementById("lbl-explode").textContent = t + "%"; });
+      document.getElementById("btn-pause").addEventListener("click", e => { paused = !paused; e.target.textContent = paused ? "Chạy" : "Dừng"; });
+      document.getElementById("rng-speed").addEventListener("input", e => { speed = Number(e.target.value); });
+      document.getElementById("btn-orbits").addEventListener("click", () => { showOrbits = !showOrbits; toast(showOrbits ? "Hiện quỹ đạo" : "Ẩn quỹ đạo"); });
+      document.querySelectorAll(".stat-btn").forEach(b => b.addEventListener("click", () => {
+        if (scanTimer) { clearInterval(scanTimer); scanTimer = null; }
+        focus = focus === b.dataset.focus ? null : b.dataset.focus;
+        document.querySelectorAll(".stat-btn").forEach(x => x.classList.toggle("active", x.dataset.focus === focus));
+      }));
+      document.getElementById("btn-scan").addEventListener("click", () => {
+        if (scanTimer) { clearInterval(scanTimer); scanTimer = null; focus = null; document.querySelectorAll(".stat-btn").forEach(x => x.classList.remove("active")); toast("Tắt soi hạt"); return; }
+        const seq = ["p","n","e"]; let i = 0; focus = seq[0];
+        document.querySelectorAll(".stat-btn").forEach(x => x.classList.toggle("active", x.dataset.focus === focus));
+        toast("Đang soi Proton → Neutron → Electron");
+        scanTimer = setInterval(() => { i = (i + 1) % 3; focus = seq[i]; document.querySelectorAll(".stat-btn").forEach(x => x.classList.toggle("active", x.dataset.focus === focus)); }, 1500);
+      });
+
+      document.querySelectorAll(".slot-btn").forEach(b => b.addEventListener("click", () => { activeSlot = Number(b.dataset.slot); renderReagents(); document.getElementById("rg-modal").classList.remove("hidden"); }));
+      document.querySelectorAll(".rx-preset").forEach(b => b.addEventListener("click", () => {
+        const p = PRESETS[b.dataset.preset]; if (!p) return;
+        labSlots = p.slots.slice(); renderSlots(); runReaction(b.dataset.preset);
+      }));
+      document.getElementById("btn-react").addEventListener("click", () => runReaction(null));
+      document.getElementById("btn-clear-lab").addEventListener("click", () => { labSlots = [null,null,null]; rxAnim = null; rxResult = null; document.getElementById("rx-card").classList.add("hidden"); document.getElementById("lab-temp").textContent = "25 °C"; renderSlots(); });
+      document.getElementById("btn-close-rx").addEventListener("click", () => document.getElementById("rx-card").classList.add("hidden"));
+
+      document.getElementById("btn-free-add").addEventListener("click", () => { freePickerOpen = true; renderPT(); document.getElementById("pt-modal").classList.remove("hidden"); });
+      document.querySelectorAll(".free-mix").forEach(b => b.addEventListener("click", () => {
+        const syms = (b.dataset.mix || "").split(",").filter(Boolean);
+        const map = {};
+        syms.forEach(s => { const el = ELEMENTS.find(e => e.symbol === s); if (el) map[el.z] = (map[el.z] || 0) + 1; });
+        freeMix = Object.keys(map).map(z => ({ z: Number(z), count: map[z] }));
+        renderFreeChips(); initFreeSim(true);
+      }));
+      document.getElementById("rng-free-temp").addEventListener("input", e => { freeTempK = Number(e.target.value); document.getElementById("free-t-lbl").textContent = freeTempK + "K"; });
+      document.getElementById("btn-free-cat").addEventListener("click", e => { freeCatalyst = !freeCatalyst; e.currentTarget.classList.toggle("on", freeCatalyst); });
+      document.getElementById("btn-free-ign").addEventListener("click", e => { freeIgnition = !freeIgnition; e.currentTarget.classList.toggle("on", freeIgnition); });
+      document.getElementById("btn-free-bond").addEventListener("click", () => initFreeSim(true));
+      document.getElementById("btn-free-clear").addEventListener("click", () => { freeMix = []; rxResult = null; document.getElementById("rx-card").classList.add("hidden"); renderFreeChips(); initFreeSim(false); });
+
+      document.getElementById("sel-acid").addEventListener("change", e => { ab.a = e.target.value; updateAB(); });
+      document.getElementById("sel-base").addEventListener("change", e => { ab.b = e.target.value; updateAB(); });
+      document.getElementById("sel-ind").addEventListener("change", e => { ab.ind = e.target.value; updateAB(); });
+      document.getElementById("btn-drop-base").addEventListener("click", () => { sfxDrop(); ab.bVol = Math.min(80, ab.bVol + 5); ab.dropY = 3.2; ab.dropColor = "#38bdf8"; ab.steam.push({ x:(Math.random()-0.5)*1.5, y:0.4, a:0.55 }); updateAB(); });
+      document.getElementById("btn-drop-acid").addEventListener("click", () => { sfxDrop(); ab.aVol = Math.min(80, ab.aVol + 5); ab.dropY = 3.2; ab.dropColor = "#fb7185"; updateAB(); });
+      document.getElementById("btn-reset-ab").addEventListener("click", () => { ab.aVol = 20; ab.bVol = 0; ab.precip = []; updateAB(); });
+
+      document.querySelectorAll(".org-cat").forEach(b => b.addEventListener("click", () => {
+        orgCat = b.dataset.cat;
+        document.querySelectorAll(".org-cat").forEach(x => x.classList.toggle("btn-accent", x === b));
+        renderOrgUI();
+      }));
+      document.getElementById("btn-org-mode").addEventListener("click", e => {
+        orgMode = orgMode === "ballstick" ? "spacefill" : "ballstick";
+        e.currentTarget.textContent = orgMode === "ballstick" ? "Bóng-que" : "Đặc khít";
+      });
+      document.getElementById("btn-org-spread").addEventListener("click", e => {
+        orgSpread = !orgSpread;
+        e.currentTarget.classList.toggle("btn-accent", orgSpread);
+      });
+      document.getElementById("btn-org-labels").addEventListener("click", e => {
+        orgLabels = !orgLabels;
+        e.currentTarget.classList.toggle("btn-accent", orgLabels);
+      });
+      document.getElementById("btn-org-sim").addEventListener("click", runOrganicReaction);
+      document.getElementById("btn-org-rx").addEventListener("click", runOrganicReaction);
+
+      /* ===================================================================
+         8. 60FPS RENDER LOOP
+         =================================================================== */
+      let lastT = performance.now(), time = 0;
+      function frame(now) {
+        requestAnimationFrame(frame);
+        const dt = Math.min(0.05, (now - lastT) / 1000); lastT = now;
+        if (!paused) time += dt * speed;
+        if (shake > 0) shake = Math.max(0, shake - dt * 1.4);
+
+        const bg = g2.createRadialGradient(W * 0.5, H * 0.45, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.75);
+        bg.addColorStop(0, "#0f1e3a"); bg.addColorStop(0.55, "#060c1a"); bg.addColorStop(1, "#02040a");
+        g2.fillStyle = bg; g2.fillRect(0, 0, W, H);
+
+        try {
+          if (mode === "atom" && atomCache) {
+            if (showOrbits) {
+              const drawn = new Set();
+              atomCache.electrons.forEach(e => {
+                if (drawn.has(e.si)) return; drawn.add(e.si);
+                const r = e.rad * (1 + explode * 0.55);
+                g2.strokeStyle = focus === "e" ? "rgba(125,211,252,0.55)" : "rgba(56,189,248,0.22)";
+                g2.lineWidth = 1.2; g2.beginPath();
+                for (let s = 0; s <= 48; s++) {
+                  const a = (s / 48) * Math.PI * 2;
+                  const x0 = Math.cos(a) * r, z0 = Math.sin(a) * r;
+                  const y1 = -z0 * Math.sin(e.tiltX), z1 = z0 * Math.cos(e.tiltX);
+                  const x2 = x0 * Math.cos(e.tiltZ) - y1 * Math.sin(e.tiltZ), y2 = x0 * Math.sin(e.tiltZ) + y1 * Math.cos(e.tiltZ);
+                  const p = project(x2, y2, z1);
+                  if (s === 0) g2.moveTo(p.x, p.y); else g2.lineTo(p.x, p.y);
+                }
+                g2.stroke();
+              });
+            }
+            const items = [];
+            const vib = paused ? 0 : Math.sin(time * 28) * 0.04;
+            atomCache.nucleons.forEach(n => {
+              const x = n.bx + (n.ex - n.bx) * explode + vib;
+              const y = n.by + (n.ey - n.by) * explode - vib;
+              const z = n.bz + (n.ez - n.bz) * explode;
+              const p = project(x, y, z);
+              const dim = focus && ((n.isP && focus !== "p") || (!n.isP && focus !== "n"));
+              items.push({ z: p.z, draw: () => drawSphere3D(x, y, z, 0.44, n.isP ? "#f43f5e" : "#94a3b8", n.isP ? "rgba(244,63,94,0.85)" : "rgba(203,213,225,0.25)", dim ? 0.22 : 1) });
+            });
+            atomCache.electrons.forEach(e => {
+              const ang = e.angle + time * e.spd;
+              const r = e.rad * (1 + explode * 0.55);
+              const x0 = Math.cos(ang) * r, z0 = Math.sin(ang) * r;
+              const y1 = -z0 * Math.sin(e.tiltX), z1 = z0 * Math.cos(e.tiltX);
+              const x2 = x0 * Math.cos(e.tiltZ) - y1 * Math.sin(e.tiltZ), y2 = x0 * Math.sin(e.tiltZ) + y1 * Math.cos(e.tiltZ);
+              const p = project(x2, y2, z1);
+              const dim = focus && focus !== "e";
+              items.push({ z: p.z, draw: () => drawSphere3D(x2, y2, z1, 0.24, "#7dd3fc", "rgba(34,211,238,0.95)", dim ? 0.2 : 1) });
+            });
+            items.sort((a, b) => a.z - b.z).forEach(it => it.draw());
+          } else if (mode === "free" && freeSim) {
+            const nodes = freeSim.nodes;
+            const k = freeSim.bonded ? 0.14 : (freeSim.bounce ? -0.05 : 0.02);
+            for (let i = 0; i < nodes.length; i++) {
+              const n = nodes[i];
+              const gx = freeSim.bonded ? n.tx : (freeSim.bounce ? n.tx * 2.6 : n.tx * 1.5);
+              const gy = freeSim.bonded ? n.ty : (freeSim.bounce ? n.ty * 2.2 : n.ty * 1.5);
+              const gz = freeSim.bonded ? n.tz : (freeSim.bounce ? n.tz * 2.6 : n.tz * 1.5);
+              n.x += (gx - n.x) * Math.min(1, dt * (6 + k * 20));
+              n.y += (gy - n.y) * Math.min(1, dt * (6 + k * 20));
+              n.z += (gz - n.z) * Math.min(1, dt * (6 + k * 20));
+            }
+            if (freeSim.bonded) {
+              g2.strokeStyle = "rgba(125,211,252,0.65)"; g2.lineWidth = 3;
+              for (let i = 0; i < nodes.length; i++) {
+                for (let j = i + 1; j < nodes.length; j++) {
+                  const p1 = project(nodes[i].x, nodes[i].y, nodes[i].z);
+                  const p2 = project(nodes[j].x, nodes[j].y, nodes[j].z);
+                  g2.beginPath(); g2.moveTo(p1.x, p1.y); g2.lineTo(p2.x, p2.y); g2.stroke();
+                }
+              }
+            }
+            nodes.forEach(n => {
+              drawSphere3D(n.x, n.y, n.z, 0.58 + Math.min(0.45, n.el.z * 0.008), n.col, n.col + "88", 1);
+              const p = project(n.x, n.y, n.z);
+              g2.fillStyle = "#fff"; g2.font = "bold 12px sans-serif"; g2.textAlign = "center";
+              g2.fillText(n.el.symbol, p.x, p.y + 4);
+            });
+            freeSim.particles.forEach(pt => {
+              if (pt.life <= 0) return;
+              pt.life -= dt; pt.vy -= pt.g * dt;
+              pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.z += pt.vz * dt;
+              drawSphere3D(pt.x, pt.y, pt.z, pt.r, pt.col, pt.col + "aa", Math.max(0, pt.life / 1.8));
+            });
+          } else if (mode === "lab") {
+            const active = labSlots.filter(Boolean);
+            const merge = rxAnim ? Math.min(1, rxAnim.t / 0.65) : 0;
+            const sep = rxAnim && rxAnim.res.bounce && rxAnim.t > 0.65 ? Math.min(1.6, (rxAnim.t - 0.65) * 3) : 0;
+            active.forEach((it, i) => {
+              const baseX = (i - (active.length - 1) / 2) * 4.8;
+              const x = baseX * (1 - merge * 0.72 + sep * 0.55);
+              drawSphere3D(x, Math.sin(time * 2 + i) * 0.12, 0, 1.05, it.color, it.color + "88", 1);
+            });
+            if (rxAnim) {
+              rxAnim.t += dt;
+              rxAnim.temp += (rxAnim.res.temp - rxAnim.temp) * Math.min(1, dt * 2.5);
+              document.getElementById("lab-temp").textContent = Math.round(rxAnim.temp) + " °C";
+              if (rxAnim.res.effect === "explode" && rxAnim.t > 0.55) {
+                const sw = project(0, 0, 0);
+                const rad = Math.min(W * 0.55, (rxAnim.t - 0.55) * 260);
+                const op = Math.max(0, 0.65 - (rxAnim.t - 0.55) * 0.75);
+                g2.strokeStyle = `rgba(251,191,36,${op})`; g2.lineWidth = 4;
+                g2.beginPath(); g2.arc(sw.x, sw.y, rad, 0, Math.PI * 2); g2.stroke();
+              }
+              rxAnim.particles.forEach(pt => {
+                if (pt.life <= 0) return;
+                pt.life -= dt; pt.vy -= pt.g * dt;
+                pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.z += pt.vz * dt;
+                if (rxAnim.res.effect === "bubble" && pt.y > 2.4) pt.y = -2.2;
+                if (rxAnim.res.effect === "precip" && pt.y < -2.3) pt.y = -2.3;
+                drawSphere3D(pt.x, pt.y, pt.z, pt.r, pt.col, pt.col + "aa", Math.max(0, Math.min(1, pt.life / 1.5)));
+              });
+            }
+          } else if (mode === "ab" || mode === "curr") {
+            const pTop = project(0, 2.4, 0), pBot = project(0, -2.6, 0);
+            const bw = Math.min(220, W * 0.42);
+            const volH = Math.min(3.8, 0.9 + (ab.aVol + ab.bVol) * 0.038);
+            const pLiq = project(0, -2.6 + volH, 0);
+
+            let liqCol = "rgba(226,232,240,0.68)";
+            if (ab.ind === "phenol") {
+              if (ab.ph >= 8.2) { const k = Math.min(1, (ab.ph - 8.2) / 2.2); liqCol = `rgba(244,114,182,${0.45 + k * 0.45})`; }
+            } else {
+              if (ab.ph < 6.2) liqCol = "rgba(244,63,94,0.75)";
+              else if (ab.ph <= 7.8) liqCol = "rgba(168,85,247,0.75)";
+              else liqCol = "rgba(37,99,235,0.78)";
+            }
+
+            g2.fillStyle = liqCol;
+            g2.beginPath();
+            g2.moveTo(pBot.x - bw * 0.5, pBot.y);
+            g2.lineTo(pBot.x + bw * 0.5, pBot.y);
+            g2.lineTo(pLiq.x + bw * 0.5, pLiq.y + Math.sin(time * 5) * 4);
+            g2.lineTo(pLiq.x - bw * 0.5, pLiq.y - Math.sin(time * 5) * 4);
+            g2.closePath(); g2.fill();
+
+            ab.precip.forEach(pr => {
+              if (pr.y > -2.35) pr.y -= pr.vy * dt;
+              drawSphere3D(pr.x, pr.y, pr.z, 0.11, "#f8fafc", null, 0.92);
+            });
+
+            g2.strokeStyle = "rgba(224,242,254,0.75)"; g2.lineWidth = 2.5;
+            g2.strokeRect(pTop.x - bw * 0.5, pTop.y, bw, pBot.y - pTop.y);
+            g2.fillStyle = "rgba(226,232,240,0.6)"; g2.font = "10px monospace"; g2.textAlign = "left";
+            for (let m = 1; m <= 4; m++) {
+              const y = pBot.y - (pBot.y - pTop.y) * (m / 5);
+              g2.fillRect(pTop.x - bw * 0.5 + 4, y, 12, 1.5);
+              g2.fillText(m * 20 + "mL", pTop.x - bw * 0.5 + 20, y + 3);
+            }
+
+            const pPip = project(0, 4.3, 0);
+            g2.fillStyle = "rgba(203,213,225,0.75)"; g2.fillRect(pPip.x - 6, pPip.y - 45, 12, 55);
+            if (ab.dropY !== null) {
+              ab.dropY -= dt * 8.5;
+              drawSphere3D(0, ab.dropY, 0, 0.22, ab.dropColor, ab.dropColor, 1);
+              if (ab.dropY <= -2.6 + volH) ab.dropY = null;
+            }
+            ab.steam.forEach(st => {
+              st.y += dt * 0.8; st.a -= dt * 0.25;
+              if (st.a > 0) drawSphere3D(st.x, st.y, 0, 0.55, "#f8fafc", null, st.a * 0.45);
+            });
+          } else if (mode === "org" && curOrg) {
+            const scale = orgSpread ? 1.48 : 1.05;
+            const pts = curOrg.atoms.map(a => ({
+              sym: a[0],
+              x: a[1] * scale + Math.sin(time * 1.4 + a[1]) * 0.04,
+              y: a[2] * scale + Math.cos(time * 1.4 + a[2]) * 0.04,
+              z: a[3] * scale
+            }));
+
+            if (orgMode === "ballstick") {
+              curOrg.bonds.forEach(bd => {
+                const p1 = project(pts[bd[0]].x, pts[bd[0]].y, pts[bd[0]].z);
+                const p2 = project(pts[bd[1]].x, pts[bd[1]].y, pts[bd[1]].z);
+                const dx = p2.x - p1.x, dy = p2.y - p1.y;
+                const len = Math.max(1, Math.hypot(dx, dy));
+                const nx = -dy / len, ny = dx / len;
+                const order = bd[2] || 1;
+                if (order === 4) {
+                  g2.strokeStyle = "rgba(125,211,252,0.88)"; g2.lineWidth = 3.2;
+                  g2.beginPath(); g2.moveTo(p1.x, p1.y); g2.lineTo(p2.x, p2.y); g2.stroke();
+                  g2.strokeStyle = "rgba(251,191,36,0.55)"; g2.setLineDash([4, 4]);
+                  g2.beginPath(); g2.moveTo(p1.x + nx * 4, p1.y + ny * 4); g2.lineTo(p2.x + nx * 4, p2.y + ny * 4); g2.stroke();
+                  g2.setLineDash([]);
+                } else {
+                  const offsets = order === 1 ? [0] : (order === 2 ? [-3.5, 3.5] : [-6, 0, 6]);
+                  g2.strokeStyle = "rgba(203,213,225,0.85)"; g2.lineWidth = 3;
+                  offsets.forEach(off => {
+                    g2.beginPath();
+                    g2.moveTo(p1.x + nx * off, p1.y + ny * off);
+                    g2.lineTo(p2.x + nx * off, p2.y + ny * off);
+                    g2.stroke();
+                  });
+                }
+              });
+            }
+
+            const drawList = pts.map(pt => {
+              const info = CPK[pt.sym] || CPK.C;
+              const r = orgMode === "spacefill" ? info.r * 1.68 : info.r;
+              const p = project(pt.x, pt.y, pt.z);
+              return { z: p.z, pt, info, r, p };
+            }).sort((a, b) => a.z - b.z);
+
+            drawList.forEach(item => {
+              drawSphere3D(item.pt.x, item.pt.y, item.pt.z, item.r, item.info.col, item.info.col + "55", 1);
+              if (orgLabels) {
+                g2.fillStyle = item.pt.sym === "H" ? "#0f172a" : "#ffffff";
+                g2.font = "bold 11px sans-serif"; g2.textAlign = "center";
+                g2.fillText(item.info.lbl, item.p.x, item.p.y + 4);
+              }
+            });
+          }
+        } catch (err) {
+          showErr(err && err.message ? err.message : String(err));
+        }
+      }
+
+      buildAtomCache(curEl);
+      renderSlots();
+      renderFreeChips();
+      initFreeSim(false);
+      updateAB();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>
